@@ -17,12 +17,12 @@ pelos dois lados:
 - **pelo site da wiki** (botão "Edit" em cada página), bom para ajustes rápidos;
 - **pelo repositório**, editando `docs/*.md` no editor, bom para mudanças junto com o código.
 
-Os scripts de git (`scripts/git/`) juntam as duas edições. Eles são instalados em `.git/hooks` sozinhos no
-`npm install`; para instalar à mão: `sh scripts/git/install-hooks.sh`.
+Os scripts de git (`scripts/git/`) juntam as duas edições. Eles são instalados em `.git/hooks` sozinhos no primeiro
+`make dev` (ou no `npm install` fora do Docker); para instalar à mão: `sh scripts/git/install-hooks.sh`.
 
 | Quando | O que acontece |
 |---|---|
-| `git clone` + `npm install` | baixa a wiki em `docs/`, na versão mais nova |
+| `git clone` + `make dev` (ou `npm install`) | baixa a wiki em `docs/`, na versão mais nova |
 | `git pull` (com código novo) | baixa também as edições feitas pelo site e junta com as suas |
 | `git commit` | o que você mudou em `docs/` vira um commit da wiki (sem internet) |
 | `git push` | envia a wiki antes do código; se a wiki não puder ser enviada, o push é cancelado |

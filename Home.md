@@ -17,7 +17,7 @@ Há duas frentes de venda:
 
 | Página | Para quem | O que tem |
 |---|---|---|
-| [Primeiros passos](Primeiros-passos) | quem desenvolve | rodar localmente, contas de teste, testes automáticos, prints do guia |
+| [Primeiros passos](Primeiros-passos) | quem desenvolve | `make dev` (tudo em Docker), node_modules de fora ou de dentro, testes, prints do guia |
 | [Arquitetura](Arquitetura) | quem desenvolve | processos, caminho de uma mensagem, agenda, filas, observabilidade |
 | [Fluxos](Fluxos) | quem monta robôs pela API | formato visual `menu-tree`, YAML/JSON de nós, validações, ações |
 | [API](API) | integradores | autenticação, endpoints, tempo real, webhooks e verificação da assinatura |
