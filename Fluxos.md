@@ -8,6 +8,15 @@ A API aceita **três formatos** para o mesmo atendimento (todos viram o mesmo gr
 | YAML / JSON de nós | desenvolvedores que querem controle total | seção "Estrutura" abaixo |
 | árvore legada | importação do BotSeguradora antigo | detectado automaticamente |
 
+```mermaid
+flowchart LR
+  mt["menu-tree<br/>(painel e fronts de terceiros)"] --> conv["conversão e validação<br/>(POST /api/flows)"]
+  yaml["YAML / JSON de nós"] --> conv
+  leg["árvore legada<br/>(BotSeguradora)"] --> conv
+  conv --> grafo["grafo de nós único"]
+  grafo --> motor["motor de fluxos<br/>packages/flow-engine"]
+```
+
 ## Formato visual `menu-tree` (recursivo)
 
 Pensado para ser montado por pessoas sem conhecimento técnico: um menu tem opções, cada opção dispara um **passo**, e um
@@ -31,6 +40,19 @@ implementação de referência; qualquer front pode gerar este JSON e usar `POST
     { "id": "o5", "label": "Atendente", "step": { "type": "human", "id": "h1" } }
   ] }
 }
+```
+
+O exemplo acima vira esta conversa:
+
+```mermaid
+flowchart LR
+  g["Olá, cliente!"] --> m1{"m1: Como posso ajudar?"}
+  m1 -->|1 Agendar horário| s1["schedule<br/>serviço, profissional, dia, horário, confirmação"]
+  m1 -->|2 Nossos serviços| m2{"m2: Qual área?"}
+  m2 -->|1 Unhas| s3["message: Mão R$ 30"] -->|then: back| m2
+  m2 -->|0 Voltar| m1
+  m1 -->|3 Cotação| f1["form: Seu nome, CPF"] --> rec["Recebido!<br/>salva em Respostas e avisa a equipe"]
+  m1 -->|4 Atendente| h1["human<br/>bot em silêncio"]
 ```
 
 | Passo (`step.type`) | Campos | O que faz |
@@ -74,6 +96,38 @@ não usa emojis.
 Um fluxo é um grafo de **nós**. Cada mensagem do cliente avança a conversa a partir do nó atual.
 O motor (`packages/flow-engine`) é puro: recebe o estado da sessão e o texto, devolve as respostas, o novo
 estado e os "efeitos" (handoff, submissão, opt-out). Tudo que toca banco/integrações fica no *host* da API.
+
+```mermaid
+flowchart LR
+  ent["sessão da conversa + texto do cliente"] --> step["step()<br/>(puro, sem I/O)"]
+  step <-->|"listas, ações"| host["host da API<br/>agenda, contatos, http.request"]
+  step --> msgs["respostas"]
+  step --> nova["novo estado da sessão"]
+  step --> ef["efeitos: handoff, submissão,<br/>opt-out, fim de sessão"]
+```
+
+A cada mensagem, o motor decide nesta ordem (as palavras vêm de `settings.keywords`):
+
+```mermaid
+flowchart TB
+  msg["mensagem do cliente"] --> exp{"sessão parada há mais que<br/>sessionTimeoutMinutes?"}
+  exp -->|sim| reset["timeoutText e sessão nova"] --> optout
+  exp -->|não| optout{"parar / stop?"}
+  optout -->|sim| o1["optOutText, opt-out e fim"]
+  optout -->|não| sair{"sair / encerrar?"}
+  sair -->|sim| o2["exitText e fim"]
+  sair -->|não| menu{"menu / inicio?"}
+  menu -->|sim| o3["volta ao início<br/>(e tira do atendimento humano)"]
+  menu -->|não| hum{"conversa com atendente humano?"}
+  hum -->|sim| o4["bot fica em silêncio"]
+  hum -->|não| at{"atendente / humano?"}
+  at -->|sim| o5["humanNode ou transferência"]
+  at -->|não| volta{"0 / voltar?<br/>(em pergunta numérica, 0 é resposta)"}
+  volta -->|sim| o6["menu anterior"]
+  volta -->|não| no["resposta ao nó atual"]
+```
+
+Numa sessão nova, a primeira mensagem sempre começa pelo nó `start` (só "parar" vale antes disso).
 
 ## Estrutura
 
@@ -158,11 +212,30 @@ Para criar fontes ou ações novas (ex.: cardápio de um ERP, estoque, CEP), adi
 ## Formato legado (BotSeguradora)
 
 Arquivos no formato em árvore (`text`, `options`, `questions`, `text_after`) são detectados e convertidos
-automaticamente: menus viram `menu`, perguntas viram `question` em sequência, com confirmação "Salvar/Refazer" e
-`saveSubmission`. Veja `examples/flows/legado-botseguradora.yaml`.
+automaticamente. Veja `examples/flows/legado-botseguradora.yaml`.
+
+```mermaid
+flowchart LR
+  text["text + options"] --> menu["nó menu"]
+  qs["questions"] --> q["nós question em sequência"] --> conf{"Salvar ou Refazer?"}
+  conf -->|Salvar| fim["end com saveSubmission<br/>(text_after como despedida)"]
+  conf -->|Refazer| q
+```
 
 ## Diferenças em relação ao BotSeguradora original
 
 O BotSeguradora guardava o estado em variáveis globais (`currentMenu`, `previousMenus`), compartilhadas por **todos**
 os clientes: duas pessoas conversando ao mesmo tempo embaralhavam o menu uma da outra. Aqui cada conversa tem a
 sua sessão no Postgres, as mensagens de um mesmo contato são processadas em ordem, e a sessão expira por inatividade.
+
+```mermaid
+flowchart LR
+  subgraph antes["BotSeguradora"]
+    a1["cliente A"] --> glob[("currentMenu global")]
+    b1["cliente B"] --> glob
+  end
+  subgraph agora["Sempraberto"]
+    a2["cliente A"] --> sa[("sessão de A")]
+    b2["cliente B"] --> sb[("sessão de B")]
+  end
+```

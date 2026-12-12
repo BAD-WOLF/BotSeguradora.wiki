@@ -29,28 +29,59 @@ Há duas frentes de venda:
 
 ## Em uma imagem
 
+```mermaid
+flowchart LR
+  cliente(["Cliente no WhatsApp"]) <--> wa(("WhatsApp"))
+  dono(["Empresa no painel"]) -->|HTTPS| traefik
+  integrador(["Sistema do integrador"]) -->|"REST + X-Api-Key"| traefik
+
+  subgraph servidor["Servidor (Docker Compose)"]
+    traefik["Traefik<br/>HTTPS automático"]
+    web["web<br/>painel React (nginx)"]
+    api["api ×N<br/>Fastify + Socket.IO"]
+    gateway["gateway ×shards<br/>Baileys + motor de fluxos + agenda"]
+    worker["worker<br/>lembretes, Google, webhooks,<br/>e-mails, cobrança"]
+    redis[("Redis<br/>filas, cache, pub/sub")]
+    pg[("Postgres<br/>dados + sessões do WhatsApp")]
+    backup["backup + backup-cripto"]
+
+    traefik -->|"/"| web
+    traefik -->|"/api e websocket"| api
+    api -->|"comandos (fila do shard)"| redis
+    redis -->|comandos| gateway
+    gateway -->|"eventos (QR, mensagens)"| redis
+    redis -->|"tempo real"| api
+    redis -->|jobs| worker
+    api --- pg
+    gateway --- pg
+    worker --- pg
+    pg --> backup
+  end
+
+  gateway <--> wa
+  worker --> google["Google Agenda"]
+  worker --> efi["Efí Bank<br/>Pix e boleto"]
+  worker -->|"webhooks assinados"| integrador
+  backup -->|"só criptografado (rclone)"| nuvem["armazenamento externo"]
 ```
-             ┌──────────── Traefik (HTTPS) ────────────┐
-             │ /           → web (React, nginx)         │
-             │ /api, ws    → api ×N (Fastify+Socket.IO) │
-             └──────────────────────────────────────────┘
-api ──BullMQ (wa-cmd-<shard>)──► gateway ×shards (Baileys) ──► WhatsApp
- │                                   │  motor de fluxos + agenda
- ├── Postgres (dados + sessões WA)   │
- ├── Redis (filas, cache, pub/sub) ◄─┘ eventos em tempo real → painel
- └── worker (lembretes, Google Agenda, webhooks, e-mails, cobrança)
-```
+
+Detalhes de cada peça em [Arquitetura](Arquitetura).
 
 ## Onde fica cada coisa no código
 
-```
-packages/flow-engine   motor de fluxos puro (sem I/O), testado
-apps/api               API REST + gateway Baileys + workers (mesma imagem, papéis diferentes)
-apps/web               painel e site público (React, Vite, Tailwind, React Query, Socket.IO)
-examples/flows         modelos prontos: barbearia, restaurante, salão, clínica, seguradora, formato legado
-infra                  docker-compose de produção, Prometheus, Grafana
-scripts/git            scripts de git que mantêm esta wiki sincronizada (ver Contribuindo)
-docs                   esta wiki, como submódulo
+```mermaid
+flowchart LR
+  repo["repositório"]
+  repo --> engine["packages/flow-engine<br/>motor de fluxos puro (sem I/O), testado"]
+  repo --> apiapp["apps/api<br/>API REST + gateway Baileys + workers<br/>(mesma imagem, papéis diferentes)"]
+  repo --> webapp["apps/web<br/>painel e site público<br/>(React, Vite, Tailwind, React Query, Socket.IO)"]
+  repo --> examples["examples/flows<br/>modelos: barbearia, salão, restaurante,<br/>clínica, seguradora, genérico e legado"]
+  repo --> infra["infra<br/>compose de produção e de desenvolvimento,<br/>instalar.sh, Prometheus, Grafana, backup"]
+  repo --> git["scripts/git<br/>sincronização desta wiki"]
+  repo --> docs["docs<br/>esta wiki (submódulo)"]
+  repo --> gh[".github<br/>CI, deploy, publicação da wiki, Dependabot"]
+  apiapp -. "usa" .-> engine
+  webapp -. "REST + Socket.IO" .-> apiapp
 ```
 
 > Esta wiki é a pasta `docs/` do repositório principal (submódulo). Edite pelo site ou pelo repositório: os scripts de

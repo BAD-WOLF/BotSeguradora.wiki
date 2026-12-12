@@ -19,11 +19,18 @@ SMTP_USER=voce@gmail.com SMTP_PASS='abcd efgh ijkl mnop' \
 
 O `infra/instalar.sh`:
 
-1. confere os dados antes de mexer em qualquer coisa e, se faltar algum, diz exatamente qual;
-2. gera o `.env` (permissão 600) com todos os segredos fortes: `JWT_SECRET`, `ENCRYPTION_KEY`, senhas do Postgres, do
-   Redis e do Grafana, frase dos backups e a senha do super admin;
-3. instala o Docker se ele não existir, sobe tudo e espera a API responder;
-4. no fim, mostra o endereço, o login do super admin e a senha gerada.
+```mermaid
+flowchart TB
+  ini(["sh infra/instalar.sh"]) --> conf{"faltou DOMAIN, SUPERADMIN_EMAIL,<br/>SMTP_USER ou SMTP_PASS?"}
+  conf -->|sim| lista["diz exatamente o que falta<br/>e não mexe em nada"]
+  conf -->|não| env[".env (permissão 600)<br/>gera os segredos que ainda não existem:<br/>JWT_SECRET, ENCRYPTION_KEY, senhas do Postgres,<br/>Redis e Grafana, frase dos backups, senha do super admin"]
+  env --> docker{"Docker instalado?"}
+  docker -->|não| instala["instala o Docker"] --> sobe
+  docker -->|sim| sobe["docker compose up<br/>(ou pull das imagens com REGISTRY e TAG)"]
+  sobe --> espera{"API responde em /api/health?<br/>(até 5 min)"}
+  espera -->|não| logs["mostra os logs e falha"]
+  espera -->|sim| fim["mostra endereço, login e senha do super admin"]
+```
 
 Na primeira subida, a API roda as migrações e cria o **super admin** sozinha (a conta que enxerga todas as empresas).
 O Traefik emite o certificado HTTPS. Não existe seed para rodar à mão em produção.
@@ -87,8 +94,17 @@ DNS). Basta rodar o instalador com `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_
 cd /opt/sempraberto && make atualizar
 ```
 
-Puxa o código novo e roda o instalador de novo (mesmos segredos, migrações automáticas, espera a API responder).
-Com deploy pelo GitHub (ver [CI/CD](#9-cicd)), nem isso: criar a tag `v*` atualiza o servidor.
+```mermaid
+flowchart LR
+  subgraph manual["no servidor"]
+    ma(["make atualizar"]) --> pull["git pull"] --> inst["instalar.sh de novo<br/>(mesmos segredos)"]
+  end
+  subgraph gh["pelo GitHub"]
+    tag(["tag v*"]) --> ci["deploy.yml: imagens no GHCR"] --> ssh["SSH no servidor:<br/>login no GHCR com o token da execução,<br/>git checkout da tag, pull das imagens"]
+  end
+  inst --> mig["API sobe, roda as migrações<br/>e responde /api/health"]
+  ssh --> mig
+```
 
 ## 5. Escalar
 
@@ -99,6 +115,17 @@ Com deploy pelo GitHub (ver [CI/CD](#9-cicd)), nem isso: criar a tag `v*` atuali
   manutenção. Referência: ~300–500 números por shard com 1 vCPU / 1,5 GB.
 - Postgres e Redis gerenciados (RDS, Cloud SQL, Upstash, etc.) são o próximo passo quando sair de uma VPS.
 - Kubernetes: api/worker como Deployment + HPA; gateway como StatefulSet (índice do pod = shard).
+
+```mermaid
+flowchart LR
+  traefik["Traefik"] --> api1["api"] & api2["api"] & api3["api ..."]
+  api1 & api2 & api3 --> redis[("Redis")]
+  redis --> g0["gateway-0<br/>GATEWAY_SHARD_INDEX=0"] & g1["gateway-1<br/>GATEWAY_SHARD_INDEX=1"] & g2["gateway-2<br/>GATEWAY_SHARD_INDEX=2"]
+  redis --> w1["worker"] & w2["worker ..."]
+  g0 & g1 & g2 & api1 & w1 --> pg[("Postgres")]
+```
+
+Todos com `GATEWAY_SHARD_COUNT=3`.
 - Com mais de uma réplica da API atrás de outro balanceador, ajuste `TRUST_PROXY_HOPS` ao número de proxies.
 
 ## 6. Monitoramento
@@ -132,10 +159,13 @@ taxa de 5xx, fila `webhooks` crescendo.
 
 Funciona sozinho, sem nenhum comando:
 
-1. O serviço `backup` faz `pg_dump` diário em `./backups` (7 diários, 4 semanais, 6 mensais).
-2. O serviço `backup-cripto` cria, para cada dump novo, uma cópia **criptografada** (AES-256) em `./backups/encrypted`,
-   com a `BACKUP_PASSPHRASE` gerada na instalação. Guarda 30 dias.
-3. Se `BACKUP_RCLONE_REMOTE` estiver no `.env`, ele mesmo envia as cópias criptografadas para fora do servidor.
+```mermaid
+flowchart LR
+  pg[("Postgres")] -->|"pg_dump diário"| dump["./backups<br/>7 diários, 4 semanais, 6 mensais<br/>(texto puro)"]
+  dump -->|"backup-cripto, de hora em hora:<br/>cada dump novo"| enc["./backups/encrypted<br/>AES-256 com BACKUP_PASSPHRASE<br/>(guarda 30 dias)"]
+  enc -->|"rclone, se BACKUP_RCLONE_REMOTE existir"| fora["S3, B2, R2, Drive..."]
+  dump -. "nunca sai do servidor" .-x fora
+```
 
 O dump original tem as conversas e os contatos em texto puro e **nunca sai do servidor**: só a cópia criptografada é
 enviada.
@@ -166,13 +196,22 @@ do WhatsApp e os tokens do Google. Copie as duas do `.env` para um gerenciador d
 
 ## 9. CI/CD
 
-- `ci.yml` (**Testes**): a cada push e PR roda typecheck, unitários, migrações do zero, a API em modo produção com a
-  Efí de teste, o smoke (com os ataques de segurança), o Playwright, o build das imagens e a auditoria de dependências.
-- `deploy.yml`: ao criar uma tag `v*`, publica as imagens no GHCR e atualiza o servidor por SSH. O login no GHCR é feito
-  sozinho com o token da própria execução. Secrets do repositório: `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`.
-  O servidor precisa ter passado pela instalação (seção 1) uma vez.
-- `wiki.yml`: publica páginas na wiki quando um commit traz a pasta `.github/wiki-publicar/` (ver [Contribuindo](Contribuindo)).
-- Dependabot abre PRs semanais de atualização.
+```mermaid
+flowchart LR
+  push(["push ou PR"]) --> unit["Typecheck, unitários e build<br/>+ testes dos scripts da wiki"]
+  unit --> integ["Integração: Postgres e Redis reais,<br/>migrações do zero, API em modo produção<br/>com a Efí de teste, smoke com ataques,<br/>Playwright (computador e celular)"]
+  unit --> dev["make dev do zero: painel, API,<br/>Mailpit, recarga, node_modules"]
+  unit --> img["build das imagens Docker"]
+  push --> audit["auditoria de dependências"]
+  push --> wiki{"commit traz<br/>.github/wiki-publicar/?"}
+  wiki -->|sim| pub["wiki.yml publica as páginas"]
+  tag(["tag v*"]) --> deploy["deploy.yml: imagens no GHCR<br/>e atualização por SSH"]
+  bot(["Dependabot, semanal"]) --> push
+```
+
+- Secrets do `deploy.yml`: `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`. O login no GHCR é feito sozinho com o token
+  da própria execução. O servidor precisa ter passado pela instalação (seção 1) uma vez.
+- `wiki.yml`: ver [Contribuindo](Contribuindo).
 
 ## 10. Atualizar o Baileys
 

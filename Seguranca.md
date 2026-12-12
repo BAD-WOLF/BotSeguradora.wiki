@@ -23,6 +23,14 @@ Cada proteção abaixo tem teste automático no CI (`apps/api/scripts/smoke.sh`,
 - Força bruta: limite por IP e **bloqueio por conta** depois de 10 senhas erradas (15 min, ou "Esqueci minha senha").
 - O IP do visitante vem só do proxy confiável (`TRUST_PROXY_HOPS`); um `X-Forwarded-For` inventado não muda nada.
 - Administrador não cria, altera nem remove outro administrador: só o dono da conta.
+
+```mermaid
+flowchart LR
+  ev["senha trocada ou redefinida,<br/>pessoa desativada ou removida"] --> carimbo["carimbo 'encerrar sessões'<br/>no Redis + cache apagado"]
+  carimbo --> tok["tokens emitidos antes:<br/>401 session_revoked no próximo pedido"]
+  carimbo --> sock["Socket.IO da pessoa<br/>(sala user:id) desconectado na hora"]
+  carimbo --> ref["refresh tokens revogados"]
+```
 - Chave de API: guardada só como hash, exibida uma vez, e deixa de valer se a empresa descer para um plano sem API.
 
 ## Acesso à rede a partir do servidor (SSRF)
@@ -30,23 +38,44 @@ Cada proteção abaixo tem teste automático no CI (`apps/api/scripts/smoke.sh`,
 Webhooks, a ação "consultar sistema" dos fluxos e imagens por link passam por `safeFetch`
 (`apps/api/src/lib/ssrf.ts`):
 
-- só HTTPS público: redes internas, loopback, metadados de nuvem (169.254.169.254), CGNAT, multicast e IPv4 dentro de
-  IPv6 são bloqueados;
-- o IP é conferido **na conexão**, então trocar o DNS depois da checagem não engana;
-- redirecionamentos não são seguidos, e as respostas têm limite de tempo e tamanho;
-- imagem por link só segue para o WhatsApp se for imagem de verdade.
+```mermaid
+flowchart TB
+  url["URL vinda de fora<br/>(webhook, http.request, imagem por link)"] --> https{"https:// ?"}
+  https -->|não| bloq["recusado"]
+  https -->|sim| dns["resolve o DNS"]
+  dns --> ip{"algum IP interno?<br/>loopback, rede privada, 169.254.169.254,<br/>CGNAT, multicast, IPv4 dentro de IPv6"}
+  ip -->|sim| bloq
+  ip -->|não| con["conecta no IP já conferido<br/>(trocar o DNS depois não engana)"]
+  con --> resp{"redirecionamento?"}
+  resp -->|sim| bloq2["não segue"]
+  resp -->|não| lim["lê com limite de tempo e tamanho"]
+  lim --> img{"era para ser imagem?"}
+  img -->|"sim, mas não é"| bloq3["não vai para o WhatsApp"]
+  img -->|"ok"| usa["usa a resposta"]
+```
 
 ## Dados guardados
 
-- Criptografados com AES-256-GCM (`ENCRYPTION_KEY`): a sessão do WhatsApp, o token do Google, os dados do pagador
-  (CPF/CNPJ) e as credenciais e o certificado da Efí.
+- Criptografados com AES-256-GCM (`ENCRYPTION_KEY`): a sessão do WhatsApp, os tokens do Google de cada empresa, o
+  cliente OAuth do Google salvo no Admin, os dados do pagador (CPF/CNPJ) e as credenciais e o certificado da Efí.
+  Chaves secretas salvas no Admin nunca voltam para a tela.
 - O painel não recebe os dados de cobrança da empresa (`/tenant`, `/auth/me`).
 - Os logs ocultam senhas, tokens, cookies e segredos.
 - O botão "Simular pagamento" e a caixa de saída de e-mails de teste **não sobem em produção** (a API se recusa a iniciar).
-- Em produção, o super admin só é criado com e-mail e senha próprios (12+ caracteres).
+- O super admin é criado pela própria API na primeira subida, e em produção só com e-mail e senha próprios
+  (12+ caracteres; o instalador gera a senha).
+
+```mermaid
+flowchart LR
+  key["ENCRYPTION_KEY"] --> wa["sessões do WhatsApp"]
+  key --> goo["tokens e cliente OAuth do Google"]
+  key --> pag["dados de quem paga"]
+  key --> efi["credenciais e certificado da Efí"]
+  frase["BACKUP_PASSPHRASE"] --> bkp["backups criptografados"]
+  cofre(["gerenciador de senhas,<br/>fora do servidor"]) -. "cópia das duas" .- key & frase
+```
 
 ## Painel (navegador)
-
 
 - CSP estrita: só roda script do próprio site, e o painel não pode ser embutido em outro site (clickjacking).
   Também vão HSTS, `nosniff`, `Referrer-Policy` e `Permissions-Policy`. Os testes do painel rodam com a mesma CSP.

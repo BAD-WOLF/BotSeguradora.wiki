@@ -26,16 +26,21 @@ continuam rodando). Para voltar ao terminal direto: `make dev-d`.
 
 `infra/docker-compose.dev.yml` (projeto `sempraberto-dev`):
 
-| Serviço | Papel |
-|---|---|
-| `postgres`, `redis` | banco e filas (portas 5432 e 6379 abertas para você usar seus próprios programas) |
-| `deps` | roda uma vez a cada `make dev` e termina: prepara o `node_modules`, compila o motor de fluxos, migrações e dados de exemplo. Os outros só sobem depois dele |
-| `api` | API, gateway do WhatsApp e worker no mesmo processo (`tsx watch`) |
-| `web` | painel (Vite), com `/api` repassado para a API |
-| `engine` | `tsc -w` do motor de fluxos |
-| `mailpit` | recebe os e-mails (nada sai para a internet) |
-| `efi` | Efí de teste: Pix e boleto funcionam sem conta na Efí |
-| `adminer` | banco pelo navegador em http://localhost:8080, só com `make dev-ferramentas` |
+```mermaid
+flowchart LR
+  voce(["make dev"]) --> pg[("postgres :5432")] & redis[("redis :6379")] & mail["mailpit :8025<br/>recebe os e-mails"]
+  pg --> deps["deps (roda e termina):<br/>node_modules, motor de fluxos,<br/>migrações e dados de exemplo"]
+  deps -->|"terminou bem"| api["api :3000<br/>API + gateway + worker<br/>(tsx watch)"]
+  deps --> web["web :5173<br/>painel (Vite)"]
+  deps --> engine["engine<br/>tsc -w do motor"]
+  voce --> efi["efi<br/>Efí de teste"]
+  web -->|"/api"| api
+  api --> pg & redis
+  api -->|SMTP| mail
+  api -->|"Pix e boleto"| efi
+  engine -. "recompila e a API recarrega" .-> api
+  adminer["adminer :8080<br/>(make dev-ferramentas)"] -.-> pg
+```
 
 O código **não** entra na imagem: o repositório é montado em `/app`. Os containers rodam com o seu usuário (o
 `make dev` passa o seu `id -u`), então nada no repositório fica com dono root.
@@ -43,12 +48,23 @@ O código **não** entra na imagem: o repositório é montado em `/app`. Os cont
 ### node_modules: de fora ou de dentro
 
 O `node_modules` dos containers fica num **volume** separado (`sempraberto-dev_node_modules`). A cada `make dev`, o
-serviço `deps` decide, nesta ordem:
+serviço `deps` decide:
 
-1. o volume já está em dia com o `package-lock.json`: usa como está;
-2. existe um `node_modules` no seu repositório (instalado por você, ou extraído de um zip) e ele serve (mesmas versões
-   do lockfile e binários de Linux): **copia o de fora** para o volume, sem baixar nada;
-3. senão, **instala dentro do container**, e essa instalação vale daí em diante.
+```mermaid
+flowchart TB
+  ini(["make dev"]) --> emdia{"volume em dia com o package-lock.json,<br/>o Node e o sistema?"}
+  emdia -->|sim| usa["usa o volume como está (segundos)"]
+  emdia -->|não| fora{"tem node_modules no seu repositório?<br/>(npm install seu, ou extraído de um zip)"}
+  fora -->|não| dentro["instala dentro do container<br/>e essa instalação vale daí em diante"]
+  fora -->|sim| versoes{"mesmas versões do lockfile?"}
+  versoes -->|não| dentro
+  versoes -->|sim| copia["copia o de fora para o volume<br/>(sem baixar nada)"]
+  copia --> nativo{"binários nativos funcionam<br/>no Linux do container?"}
+  nativo -->|"sim"| pronto["pronto"]
+  nativo -->|"não (ex.: veio do macOS)"| dentro
+  dentro --> pronto
+  usa --> pronto
+```
 
 Depois de um `git pull` que muda dependências, o próximo `make dev` refaz isso sozinho e reinicia a API e o painel.
 O `node_modules` de fora nunca é alterado pelos containers, e um `node_modules` de macOS ou Windows não atrapalha (o

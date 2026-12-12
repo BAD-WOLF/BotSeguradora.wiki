@@ -17,9 +17,25 @@ Base: `https://SEU_DOMINIO/api`. Documentação interativa (OpenAPI/Swagger): `/
 - `POST /auth/password` (trocar a senha) encerra as outras sessões e devolve um `accessToken` novo para quem trocou.
 - Um refresh token já trocado, quando reapresentado (cookie copiado), encerra todas as sessões da pessoa.
 
+```mermaid
+sequenceDiagram
+  participant P as Painel
+  participant A as API
+  P->>A: POST /auth/login
+  A-->>P: accessToken (15 min) + cookie httpOnly com o refresh token R1
+  P->>A: pedidos com Authorization: Bearer
+  A-->>P: 401 token_expired
+  P->>A: POST /auth/refresh (cookie R1)
+  A-->>P: accessToken novo + cookie R2 (R1 deixa de valer)
+  Note over P,A: alguém reapresenta R1 (cookie copiado)
+  P->>A: POST /auth/refresh (cookie R1)
+  A-->>P: 401 e todas as sessões da pessoa encerradas
+```
+
 ### Limites
 
-- 300 pedidos por minuto por IP (429). O IP vem só do proxy confiável (`TRUST_PROXY_HOPS`).
+- 300 pedidos por minuto por IP (429), configurável em `RATE_LIMIT_MAX`. O IP vem só do proxy confiável
+  (`TRUST_PROXY_HOPS`).
 - Login e cadastro: 10 por minuto por IP (`AUTH_RATE_LIMIT`), e a conta trava por 15 minutos depois de 10 senhas
   erradas seguidas (429 `account_locked`). "Esqueci minha senha" destrava.
 - Reenviar confirmação: 3 a cada 10 minutos. Esqueci a senha: 5 a cada 15 minutos.
@@ -39,6 +55,14 @@ Formato: `{ "error": "codigo", "message": "texto", "details"?: ... }`.
 | `429 account_locked` | muitas senhas erradas nesta conta |
 
 ## Endpoints
+
+### Sistema
+
+```
+GET    /health                         { ok: true } quando a API está no ar (usado pelos healthchecks)
+GET    /metrics                        métricas Prometheus; pela internet só com METRICS_TOKEN
+GET    /docs · GET /docs/json          Swagger e OpenAPI
+```
 
 ### Conta
 
@@ -102,6 +126,7 @@ GET    /appointments?from=&to=&resourceId=&status=
 POST   /appointments                   { serviceId|serviceKey, resourceId?, start, contactId?, customerName?, partySize?, notes?, force? }
 PATCH  /appointments/:id               { status?, start?, resourceId?, notes? }
 GET    /google/status · POST /google/connect · GET /google/calendars · PATCH /google · DELETE /google
+GET    /google/callback                retorno do Google depois da autorização (não é chamada direto)
 ```
 
 ### Planos e cobrança
@@ -157,6 +182,19 @@ Conecte em `path: /api/socket.io` com `auth: (cb) => cb({ token: accessToken })`
 para que cada reconexão mande o token atual. O servidor fecha a conexão quando o token vence ou a sessão é encerrada:
 renove com `/auth/refresh` e reconecte.
 
+```mermaid
+sequenceDiagram
+  participant P as Painel
+  participant S as Socket.IO (api)
+  P->>S: conecta com auth: (cb) => cb({ token })
+  S-->>P: entra só na sala da empresa do token
+  S-->>P: wa:qr, message:new, appointment:update...
+  Note over S: token venceu ou sessão encerrada
+  S--xP: desconecta
+  P->>P: POST /auth/refresh
+  P->>S: reconecta (a função manda o token novo)
+```
+
 Eventos da empresa: `wa:qr`, `wa:pairing_code`, `wa:status`, `message:new`, `conversation:update`,
 `appointment:update`, `handoff:requested`.
 
@@ -170,6 +208,22 @@ Eventos: `message.received`, `appointment.created`, `appointment.updated`, `appo
 - Corpo: `{ "id", "event", "createdAt", "data" }`. Cabeçalhos: `X-Sempraberto-Event`, `X-Sempraberto-Delivery`,
   `X-Sempraberto-Timestamp` e `X-Sempraberto-Signature`.
 - Até 8 tentativas com backoff exponencial. Responda 2xx em até 10 s.
+
+```mermaid
+sequenceDiagram
+  participant E as Evento (robô, painel, API)
+  participant F as fila webhooks (worker)
+  participant S as Seu sistema
+  E->>F: message.received, appointment.created...
+  F->>S: POST corpo + X-Sempraberto-Timestamp + X-Sempraberto-Signature
+  S->>S: HMAC-SHA256(segredo, "timestamp.corpo") confere? timestamp com menos de 5 min?
+  alt 2xx em até 10 s
+    S-->>F: entregue
+  else erro, demora ou fora do ar
+    F->>F: espera mais a cada vez (até 8 tentativas)
+    F->>S: tenta de novo, mesmo X-Sempraberto-Delivery
+  end
+```
 
 Verificação da assinatura (Node):
 

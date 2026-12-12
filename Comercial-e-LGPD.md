@@ -13,10 +13,25 @@
   **WhatsApp Cloud API oficial** (cobrada por conversa pela Meta) pode virar um plano "Oficial/Enterprise" para
   clientes que não aceitam o risco.
 
+```mermaid
+flowchart LR
+  motor["motor de fluxos<br/>(não conhece o canal)"] --> canal{"canal da conexão"}
+  canal -->|"hoje"| baileys["Baileys<br/>WhatsApp Web, sem custo por conversa,<br/>risco de banimento"]
+  canal -.->|"adaptador futuro"| cloud["WhatsApp Cloud API oficial<br/>cobrada por conversa pela Meta"]
+```
+
 ## LGPD
 
 - Você é **operador** dos dados que seus clientes (controladores) tratam. Tenha um Contrato/Anexo de Tratamento de Dados
   (DPA), política de privacidade e canal do encarregado (DPO).
+
+```mermaid
+flowchart LR
+  titular(["cliente final<br/>(titular dos dados)"]) -->|"conversa e agenda"| empresa["empresa que assina<br/>(controladora)"]
+  empresa -->|"DPA"| voce["você, dono do Sempraberto<br/>(operador)"]
+  voce --> sub["suboperadores: VPS, Efí,<br/>Google, armazenamento dos backups"]
+  titular -. "exportar, apagar, parar" .-> empresa
+```
 - Já implementado: exportação e eliminação por contato, opt-out ("parar"), criptografia de segredos e dos dados do
   pagador, auditoria, controle de acesso por papel, logs sem senhas e tokens, backup criptografado para fora do
   servidor. Detalhes em [Segurança](Seguranca).

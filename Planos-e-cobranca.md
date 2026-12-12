@@ -34,25 +34,96 @@ A assinatura é cobrada pela **Efí Bank** (antiga Gerencianet), com **Pix com v
 
 Como funciona para o cliente:
 
-1. Em **Planos**, escolhe o plano e informa em nome de quem saem as faturas (nome, CPF/CNPJ, e-mail, telefone, Pix ou
-   boleto). Esses dados ficam guardados, criptografados, e valem para as próximas faturas; dá para mudar em
-   Configurações > Plano.
-2. Abre a fatura com o QR Code, o Pix copia e cola, a linha digitável e o PDF do boleto. A mesma fatura chega por e-mail.
-3. Pagou, a tela confirma sozinha (pergunta a cada 5 s; o servidor confere na Efí no máximo a cada 20 s) e o plano libera.
+```mermaid
+sequenceDiagram
+  participant C as Cliente (painel)
+  participant S as Sempraberto
+  participant E as Efí Bank
+  C->>S: escolhe o plano em Planos + dados de quem paga<br/>(nome, CPF/CNPJ, e-mail, telefone, Pix ou boleto)
+  Note over S: dados guardados criptografados,<br/>valem para as próximas faturas
+  S->>E: cria a cobrança (Pix com vencimento ou boleto com Pix)
+  S-->>C: fatura com QR Code, copia e cola, linha digitável e PDF
+  S-->>C: a mesma fatura por e-mail
+  C->>E: paga
+  loop a cada 5 s, com a fatura aberta
+    C->>S: já pagou?
+    S->>E: confere (no máximo a cada 20 s)
+  end
+  S-->>C: pago, plano liberado
+  Note over S,C: a cada período (mês ou ano) sai uma fatura nova.<br/>Sem débito automático: Pix com vencimento e boleto não cobram sozinhos.
+```
 
-4. A cada período (mês ou ano) sai uma fatura nova, por e-mail e no painel. Não há débito automático: Pix com
-   vencimento e boleto não cobram sozinhos como cartão.
+Os dados de quem paga mudam em Configurações > Plano.
 
 Regras:
 
-- **Subir de plano** cobra só a diferença proporcional aos dias que faltam (abaixo de `BILLING_MIN_CHARGE_CENTS` muda sem
-  cobrar). **Descer** ou trocar mensal/anual vale a partir da próxima renovação. **Cancelar** vale no fim do período pago.
-- A cada 15 minutos o sistema renova o que venceu (emite a fatura do novo período), marca atrasos, **suspende** a conta
-  depois de `BILLING_SUSPEND_AFTER_DAYS` dias (robô e painel param, os dados ficam) e confere na Efí as faturas abertas.
-  Pagou, volta sozinho.
-- Os avisos da Efí (webhook do Pix e notificação do boleto) só disparam a conferência: a cobrança é sempre relida na Efí
-  antes de dar baixa, então um aviso falso não libera nada. Se um aviso se perder, a conferência pega.
-- Multa e juros vão na própria cobrança (`BILLING_FINE_PERCENT`, `BILLING_INTEREST_PERCENT_MONTH`).
+Ao escolher um plano (`POST /billing/checkout`):
+
+```mermaid
+flowchart TB
+  esc["escolheu plano e período"] --> rede{"plano Rede?"}
+  rede -->|sim| contact["contact: fale com a gente"]
+  rede -->|não| perfil{"dados de cobrança completos?"}
+  perfil -->|não| e400["400: preencha os dados primeiro"]
+  perfil -->|sim| ativo{"já tem plano pago ativo?"}
+  ativo -->|não| checkout["checkout: fatura do período inteiro"]
+  ativo -->|sim| mesmo{"mesmo plano e período?"}
+  mesmo -->|sim| kept["kept: nada muda<br/>(desfaz mudança ou cancelamento agendado)"]
+  mesmo -->|não| sobe{"plano mais caro, mesmo período<br/>e período ainda em curso?"}
+  sobe -->|não| scheduled["scheduled: vale na próxima renovação<br/>(descer, ou trocar mensal/anual)"]
+  sobe -->|sim| dif{"diferença proporcional abaixo de<br/>BILLING_MIN_CHARGE_CENTS?"}
+  dif -->|sim| upgraded["upgraded: muda já, sem cobrar"]
+  dif -->|não| upgrade["upgrade: fatura só da diferença<br/>dos dias que faltam"]
+```
+
+**Cancelar** vale no fim do período pago (e dá para desistir antes dele). Situação da conta:
+
+```mermaid
+stateDiagram-v2
+  state "teste grátis (plano trial)" as trial
+  state "teste acabou" as fimteste
+  [*] --> trial: cadastro (TRIAL_DAYS, padrão 14)
+  trial --> fimteste: prazo acabou sem assinar
+  trial --> active: pagou a primeira fatura
+  fimteste --> active: pagou a primeira fatura
+  active --> active: renovou (fatura nova a cada período, paga)
+  active --> past_due: fatura venceu sem pagamento
+  past_due --> active: pagou
+  past_due --> suspended: BILLING_SUSPEND_AFTER_DAYS dias (padrão 7)
+  suspended --> active: pagou
+  active --> cancelled: cancelou (no fim do período pago)
+  cancelled --> active: assinou de novo
+  note right of fimteste
+    o robô para de enviar,
+    o painel segue aberto para assinar
+  end note
+  note right of suspended
+    robô e painel param,
+    os dados ficam
+  end note
+```
+
+O ciclo que move essas situações roda a cada 15 minutos e também confere na Efí as faturas abertas. Os avisos da
+Efí (webhook do Pix e notificação do boleto) só disparam a conferência: a cobrança é sempre relida na Efí antes de dar
+baixa, então um aviso falso não libera nada, e um aviso perdido é pego pela conferência.
+
+```mermaid
+sequenceDiagram
+  participant E as Efí
+  participant W as endereço secreto de avisos
+  participant F as fila billing
+  E->>W: aviso de pagamento (pode ser falso ou repetido)
+  W->>F: job sync da fatura
+  F->>E: consulta a cobrança
+  alt Efí confirma pago
+    F->>F: baixa e plano liberado
+  else não pago
+    F->>F: nada muda
+  end
+```
+
+Multa e juros vão na própria cobrança (`BILLING_FINE_PERCENT`, padrão 2%, e `BILLING_INTEREST_PERCENT_MONTH`,
+padrão 1% ao mês).
 
 Configuração (no **Admin do SaaS**, tudo guardado criptografado; as variáveis `EFI_*` do `.env.example` também servem):
 
