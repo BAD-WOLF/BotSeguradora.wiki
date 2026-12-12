@@ -102,7 +102,12 @@ não recebe aviso de arquivo alterado. Se precisar mesmo usar `/mnt/c`, ponha `D
 
 ## E-mails, WhatsApp e cobrança no desenvolvimento
 
-- **E-mails**: tudo vai para o Mailpit (http://localhost:8025). Para testar um SMTP de verdade, ponha `SMTP_*` no `.env.dev`.
+- **E-mails**: nenhum sai de verdade. Todos vão para o **Mailpit**, em http://localhost:8025 (porta em
+  `DEV_MAIL_PORT`). As telas **Confirme o seu e-mail** e **Esqueci minha senha** mostram o botão **Abrir a caixa de
+  e-mails de teste (Mailpit)** no lugar de "Abrir o Gmail", e o log da API traz, a cada e-mail, onde ver e os links que
+  estão nele (`make dev-logs`). Quem decide é a API (`GET /api/app-config` devolve `devMailbox`): só fora de produção e
+  só enquanto o SMTP for o Mailpit. Para testar um SMTP de verdade, ponha `SMTP_*` no `.env.dev`: aí os e-mails saem de
+  verdade e o painel volta a mandar abrir o Gmail.
 - **WhatsApp**: **Meu WhatsApp > Conectar** no painel, ou `make dev-simular` sem celular.
 - **Cobrança**: Faturas têm o botão "Simular pagamento". Para o fluxo da Efí (Pix e boleto), configure em **Admin do SaaS > Efí Bank**
 com qualquer credencial: as chamadas vão para a Efí de teste do serviço `efi`. Detalhes em
@@ -111,7 +116,9 @@ com qualquer credencial: as chamadas vão para a Efí de teste do serviço `efi`
 ## Sem Docker para a API e o painel
 
 `make dev-local` sobe só Postgres, Redis e Mailpit em containers e roda a API e o painel na sua máquina (precisa de
-Node 22+ e `npm install`). Sem SMTP, os e-mails ficam na caixa de saída local: `GET /api/dev/outbox?to=email@gmail.com`
+Node 22+ e `npm install`). Os e-mails vão para o mesmo Mailpit (http://localhost:8025, SMTP na porta 1025, em
+`DEV_SMTP_PORT`). Rodando a API à mão, sem SMTP nenhum, os e-mails ficam na caixa de saída interna:
+`GET /api/dev/outbox?to=email@gmail.com`
 (rota que não existe em produção).
 
 ## Onde mexer

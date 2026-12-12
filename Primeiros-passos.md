@@ -82,7 +82,7 @@ Na primeira vez leva alguns minutos: o Docker baixa as imagens e as dependência
 
   Painel     http://localhost:5173    login admin@sempraberto.local / admin12345
   API        http://localhost:3000    documentação em /api/docs
-  E-mails    http://localhost:8025    (confirmação de cadastro, senha, faturas)
+  E-mails    http://localhost:8025    Mailpit: todo e-mail do sistema cai aqui (nada sai de verdade)
 ```
 
 Depois disso o terminal mostra os logs. `Ctrl+C` só para de mostrar: tudo continua rodando. Para desligar:
@@ -114,8 +114,35 @@ Com um WhatsApp de verdade: no painel, **Meu WhatsApp > Conectar**, leia o QR Co
 mande "oi" de **outro** celular para esse número. Use um número de teste: o WhatsApp pode banir números que usam
 automação ([por quê](Comercial-e-LGPD)).
 
-E os e-mails: crie uma conta nova em http://localhost:5173/register (o cadastro só aceita endereços do Gmail) e abra
-http://localhost:8025. O e-mail de confirmação está lá, com o link. Nenhum e-mail sai de verdade do seu computador.
+### E os e-mails? (Mailpit)
+
+No seu computador, **nenhum e-mail sai de verdade**: todos caem no **Mailpit**, uma caixa de e-mails de teste que
+abre no navegador em http://localhost:8025. Para ver funcionando:
+
+1. Crie uma conta nova em http://localhost:5173/register (a senha é digitada duas vezes, para confirmar). O cadastro
+   só aceita endereços do Gmail, mas pode ser um
+   inventado (ex.: `fulano.teste@gmail.com`): a mensagem não vai para o Gmail.
+2. Na tela **Confirme o seu e-mail**, toque em **Abrir a caixa de e-mails de teste (Mailpit)**.
+3. Abra o e-mail "Confirme seu e-mail no Sempraberto" e toque em **Confirmar meu e-mail**.
+
+```mermaid
+flowchart LR
+  cad["cadastro em :5173/register"] --> api["API envia o e-mail"]
+  api -->|"SMTP"| mp["Mailpit :8025"]
+  api -->|"log: onde ver + links do e-mail"| term["terminal do make dev"]
+  tela["tela Confirme o seu e-mail"] -->|"botão Abrir a caixa de e-mails de teste"| mp
+  mp -->|"Confirmar meu e-mail"| ok["conta confirmada"]
+```
+
+O mesmo vale para "Esqueci minha senha" e para as faturas. O terminal do `make dev` também mostra, a cada e-mail, onde
+ver e os links que estão nele:
+
+```
+INFO: e-mail de teste entregue no Mailpit: abra http://localhost:8025
+    to: "fulano.teste@gmail.com"
+    subject: "Confirme seu e-mail no Sempraberto"
+    links: [ "http://localhost:5173/verificar-email?token=..." ]
+```
 
 ## Deu certo. E agora?
 

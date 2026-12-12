@@ -42,7 +42,8 @@ flowchart TB
 | salvei um arquivo e nada recarregou | o projeto está em `/mnt/c/...`? Mova para `~/` (bem mais rápido) ou ponha `DEV_POLLING=true` no `.env.dev` |
 | o editor não acha os pacotes (sublinhado vermelho nos imports) | `make dev-modules-fora` copia o `node_modules` do container para o projeto |
 | login `admin@sempraberto.local` não entra | a senha é `admin12345`. Se você trocou e esqueceu: `make dev-zerar` |
-| o e-mail de confirmação não chegou | no desenvolvimento nada sai de verdade: abra http://localhost:8025 |
+| o e-mail de confirmação não chegou | no desenvolvimento nada sai de verdade: todo e-mail cai no Mailpit, em http://localhost:8025 (o botão da tela de confirmação abre ele, e o link de confirmação também aparece no `make dev-logs`) |
+| a tela de confirmação manda abrir o Gmail no desenvolvimento | o `.env.dev` tem um SMTP de verdade (aí o e-mail sai mesmo), ou a API está sem `DEV_MAILBOX_URL`. Com o `make dev` padrão aparece o botão do Mailpit |
 | o cadastro recusa o e-mail | só endereços do Gmail são aceitos, e o nome antes do @ precisa ter de 6 a 30 letras, números ou pontos, sem hífen (`fulano.teste@gmail.com` serve) |
 | o QR Code não aparece ou o número não conecta | veja `make dev-logs`. Para testar o robô sem celular: `make dev-simular` |
 | arquivos do projeto ficaram com dono `root` | não deveria acontecer com o `make dev`; para corrigir: `sudo chown -R $USER .` na pasta do projeto |
