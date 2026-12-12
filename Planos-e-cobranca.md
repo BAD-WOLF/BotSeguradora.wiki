@@ -29,6 +29,9 @@ API e webhooks devolvem 402 `plan_limit` com `details.upgradeTo`. Quem desce de 
 fotos saem só como texto e os lembretes param.
 
 **Venda dentro do painel (upsell):**
+- guia **Como usar** abre no plano da conta (teste grátis, Essencial, Profissional, Equipe ou Rede), com os limites
+  dele e a aba marcada como "seu plano"; as outras abas mostram o que cada plano libera. Sem login, abre no
+  Profissional (o recomendado);
 - página **Planos** (`/planos`) com mensal/anual, comparação, calculadora de faltas e perguntas frequentes;
 - quem entra no **Essencial** vê as **histórias** do plano de cima (abrem sozinhas uma única vez, logo depois de assinar) (como o Status do WhatsApp: barras no topo,
   tocar para avançar, segurar para pausar), cada uma mostrando o recurso funcionando num celular;
