@@ -2,22 +2,23 @@
 
 ## Rodar localmente
 
-Requisitos: Node 22 ou mais novo, e Docker (para Postgres e Redis) ou Postgres 16 e Redis 7 instalados.
+Requisitos: Node 22 ou mais novo e Docker.
 
 ```bash
 git clone --recurse-submodules https://github.com/BAD-WOLF/BotSeguradora.git
 cd BotSeguradora
-npm install                    # também instala os scripts de git da wiki (ver Contribuindo)
-cp .env.example .env
-make dev-infra                 # Postgres + Redis em containers
-npm run build -w @sempraberto/flow-engine
-npm run seed                   # super admin + empresa demo (barbearia)
-npm run dev -w @sempraberto/api   # api + gateway + worker no mesmo processo (porta 3000)
-npm run dev:web                # painel em http://localhost:5173
+npm install        # também instala os scripts de git da wiki (ver Contribuindo)
+make dev
 ```
 
-Login do seed: `admin@sempraberto.local` / `admin12345`. Em produção o seed exige `SUPERADMIN_EMAIL` e
-`SUPERADMIN_PASSWORD` próprios (ver [Segurança](Seguranca)).
+O `make dev` faz tudo em sequência, sem perguntar nada: sobe Postgres e Redis em containers (e espera ficarem prontos),
+compila o motor de fluxos, roda as migrações e os dados de exemplo (super admin + empresa demo, uma barbearia) e liga a
+API (porta 3000, com gateway e worker no mesmo processo) e o painel em http://localhost:5173. `Ctrl+C` desliga os dois.
+Pode rodar quantas vezes quiser: os dados de exemplo só são criados uma vez.
+
+Não precisa de `.env` para desenvolver: os padrões apontam para o Postgres e o Redis do `make dev`. Login:
+`admin@sempraberto.local` / `admin12345` (só em desenvolvimento; em produção o super admin é criado pela instalação, ver
+[Deploy](Deploy)).
 
 Abra **WhatsApp > Conectar**, leia o QR Code e mande "oi" de outro celular.
 
@@ -27,7 +28,7 @@ Abra **WhatsApp > Conectar**, leia o QR Code e mande "oi" de outro celular.
 cd apps/api && npx tsx scripts/simulate-inbound.ts
 ```
 
-Simula uma conversa recebida de ponta a ponta, até o agendamento no banco (precisa do seed).
+Simula uma conversa recebida de ponta a ponta, até o agendamento no banco (usa a empresa demo do `make dev`).
 
 ### E-mails em desenvolvimento
 
@@ -64,7 +65,7 @@ Para rodar o smoke com a Efí de teste localmente: `FAKE_EFI=http://localhost:40
 ## Prints do guia "Como usar"
 
 As imagens em `apps/web/public/como-usar/` e a imagem de compartilhamento (`og.png`) são geradas do painel de verdade.
-Depois de mudar telas, gere de novo com a API no ar (seed e simulação aplicados, Efí de teste rodando):
+Depois de mudar telas, gere de novo com a API no ar (dados de exemplo e simulação aplicados, Efí de teste rodando):
 
 ```bash
 npm run seed && (cd apps/api && npx tsx scripts/simulate-inbound.ts)

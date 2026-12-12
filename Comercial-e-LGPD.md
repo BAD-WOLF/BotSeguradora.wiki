@@ -43,7 +43,7 @@ Planos, preços e a cobrança pela Efí estão em [Planos e cobrança](Planos-e-
 
 ## Checklist de lançamento
 
-- [ ] Domínio, HTTPS, `.env` com segredos fortes e `ENCRYPTION_KEY` guardada fora do servidor (ver [Deploy](Deploy) e [Segurança](Seguranca))
+- [ ] Domínio, instalação pelo `infra/instalar.sh` (HTTPS e segredos automáticos) e `ENCRYPTION_KEY` e `BACKUP_PASSPHRASE` guardadas fora do servidor (ver [Deploy](Deploy) e [Segurança](Seguranca))
 - [ ] Backup criptografado fora do servidor, restauração testada em outra máquina
 - [ ] App Google verificado (ou modo de teste com usuários cadastrados)
 - [ ] Termos de uso, política de privacidade, DPA

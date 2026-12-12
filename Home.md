@@ -22,7 +22,7 @@ Há duas frentes de venda:
 | [Fluxos](Fluxos) | quem monta robôs pela API | formato visual `menu-tree`, YAML/JSON de nós, validações, ações |
 | [API](API) | integradores | autenticação, endpoints, tempo real, webhooks e verificação da assinatura |
 | [Planos e cobrança](Planos-e-cobranca) | quem vende | planos, limites, Efí Bank (Pix e boleto), renovação, atraso, Admin do SaaS |
-| [Deploy](Deploy) | quem opera | servidor, `.env`, e-mail, Google, Efí, escala, monitoramento, backup |
+| [Deploy](Deploy) | quem opera | instalação em um comando, e-mail, Google, Efí, escala, monitoramento, backup automático |
 | [Segurança](Seguranca) | quem opera e quem compra | isolamento entre empresas, sessões, SSRF, criptografia, checklist do servidor |
 | [Comercial e LGPD](Comercial-e-LGPD) | quem vende | riscos do WhatsApp não oficial, LGPD, Google, revenda, checklist de lançamento |
 | [Contribuindo](Contribuindo) | quem desenvolve | PRs, testes, esta wiki como submódulo e os scripts de git que a sincronizam |

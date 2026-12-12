@@ -56,12 +56,13 @@ Webhooks, a ação "consultar sistema" dos fluxos e imagens por link passam por 
 
 Passo a passo do servidor em [Deploy](Deploy).
 
-1. Gere segredos fortes no `.env`: `JWT_SECRET` (`openssl rand -base64 48`), `ENCRYPTION_KEY`
-   (`openssl rand -base64 32`), `POSTGRES_PASSWORD`, `REDIS_PASSWORD` e `GRAFANA_PASSWORD` (`openssl rand -hex 24`),
-   `SUPERADMIN_PASSWORD`. O compose não sobe sem eles.
-2. Guarde `ENCRYPTION_KEY` e `BACKUP_PASSPHRASE` fora do servidor (gerenciador de senhas). Sem a chave, as sessões do
-   WhatsApp e os dados criptografados não voltam.
-3. Backups: o dump tem as conversas em texto puro. Leve para fora só a cópia de `make backup-encrypt`.
+1. Segredos: o `infra/instalar.sh` gera todos (`JWT_SECRET`, `ENCRYPTION_KEY`, senhas do Postgres, do Redis e do
+   Grafana, `BACKUP_PASSPHRASE` e a senha do super admin), grava no `.env` com permissão 600 e nunca os troca depois.
+   Ninguém precisa ver nem digitar nenhum deles. A API se recusa a subir em produção com segredo de exemplo.
+2. Copie `ENCRYPTION_KEY` e `BACKUP_PASSPHRASE` do `.env` para um gerenciador de senhas depois de instalar. Num servidor
+   novo, sem elas, as sessões do WhatsApp, os tokens do Google e os backups criptografados não voltam.
+3. Backups: o dump tem as conversas em texto puro e nunca sai do servidor. O serviço `backup-cripto` criptografa cada
+   backup sozinho e só a cópia criptografada é enviada para fora (`BACKUP_RCLONE_REMOTE`).
 4. Servidor: só as portas 80/443 (e SSH com chave, sem senha) abertas no firewall; atualizações automáticas do
    sistema (`unattended-upgrades`).
 5. Ative 2FA na conta do GitHub, do registro do domínio, da Efí e do provedor da VPS.

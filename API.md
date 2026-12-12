@@ -139,6 +139,7 @@ GET    /admin/billing · PUT /admin/billing                   provedor, ambiente
 POST   /admin/billing/certificate · DELETE /admin/billing/certificate/:env
 POST   /admin/billing/test                                   teste de conexão com a Efí
 POST   /admin/billing/cycle                                  roda o ciclo de cobrança agora
+GET    /admin/google · PUT /admin/google · DELETE /admin/google   cliente OAuth do Google Agenda (vale na hora; a chave nunca volta)
 GET    /admin/invoices · POST /admin/invoices/:id/{mark-paid|cancel|reissue|sync}
 ```
 
