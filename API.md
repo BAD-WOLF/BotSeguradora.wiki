@@ -1,6 +1,24 @@
 # API
 
+> **Para quem:** quem vai integrar outro sistema (ERP, site, app) ou fazer um front próprio.  
+> **Antes, leia:** [Glossário](Glossario)
+
 Base: `https://SEU_DOMINIO/api`. Documentação interativa (OpenAPI/Swagger): `/api/docs`. JSON: `/api/docs/json`.
+
+Nesta página: [primeiro pedido](#primeiro-pedido-em-3-passos) · [autenticação](#autenticação) · [rotas](#rotas).
+Avisos em tempo real e webhooks: [Tempo real e webhooks](Tempo-real-e-webhooks).
+
+## Primeiro pedido em 3 passos
+
+1. No painel, **Configurações > Integrações**, crie uma chave de API (aparece uma vez só: copie). Exige o plano
+   **Equipe** ou acima.
+2. Liste os serviços da empresa:
+
+```bash
+curl https://SEU_DOMINIO/api/services -H "X-Api-Key: ab_live_..."
+```
+
+3. Explore o resto no Swagger, em `https://SEU_DOMINIO/api/docs` (no desenvolvimento: http://localhost:3000/api/docs).
 
 ## Autenticação
 
@@ -54,7 +72,7 @@ Formato: `{ "error": "codigo", "message": "texto", "details"?: ... }`.
 | `409 conflict` | horário ocupado |
 | `429 account_locked` | muitas senhas erradas nesta conta |
 
-## Endpoints
+## Rotas
 
 ### Sistema
 
@@ -176,64 +194,6 @@ curl -X POST https://app.exemplo.com/api/appointments \
   -d '{"serviceKey":"reserva","start":"2026-12-18T22:00:00-03:00","customerName":"Paulo","partySize":4}'
 ```
 
-## Tempo real (Socket.IO)
+---
 
-Conecte em `path: /api/socket.io` com `auth: (cb) => cb({ token: accessToken })`. Use a função (e não um objeto fixo)
-para que cada reconexão mande o token atual. O servidor fecha a conexão quando o token vence ou a sessão é encerrada:
-renove com `/auth/refresh` e reconecte.
-
-```mermaid
-sequenceDiagram
-  participant P as Painel
-  participant S as Socket.IO (api)
-  P->>S: conecta com auth: (cb) => cb({ token })
-  S-->>P: entra só na sala da empresa do token
-  S-->>P: wa:qr, message:new, appointment:update...
-  Note over S: token venceu ou sessão encerrada
-  S--xP: desconecta
-  P->>P: POST /auth/refresh
-  P->>S: reconecta (a função manda o token novo)
-```
-
-Eventos da empresa: `wa:qr`, `wa:pairing_code`, `wa:status`, `message:new`, `conversation:update`,
-`appointment:update`, `handoff:requested`.
-
-## Webhooks
-
-Eventos: `message.received`, `appointment.created`, `appointment.updated`, `appointment.cancelled`,
-`submission.created`, `handoff.requested`, `instance.status`. Exige o plano **Equipe** ou acima.
-
-- O endereço precisa ser **HTTPS público**: rede interna, `localhost` e IPs privados são recusados, e
-  redirecionamentos não são seguidos.
-- Corpo: `{ "id", "event", "createdAt", "data" }`. Cabeçalhos: `X-Sempraberto-Event`, `X-Sempraberto-Delivery`,
-  `X-Sempraberto-Timestamp` e `X-Sempraberto-Signature`.
-- Até 8 tentativas com backoff exponencial. Responda 2xx em até 10 s.
-
-```mermaid
-sequenceDiagram
-  participant E as Evento (robô, painel, API)
-  participant F as fila webhooks (worker)
-  participant S as Seu sistema
-  E->>F: message.received, appointment.created...
-  F->>S: POST corpo + X-Sempraberto-Timestamp + X-Sempraberto-Signature
-  S->>S: HMAC-SHA256(segredo, "timestamp.corpo") confere? timestamp com menos de 5 min?
-  alt 2xx em até 10 s
-    S-->>F: entregue
-  else erro, demora ou fora do ar
-    F->>F: espera mais a cada vez (até 8 tentativas)
-    F->>S: tenta de novo, mesmo X-Sempraberto-Delivery
-  end
-```
-
-Verificação da assinatura (Node):
-
-```js
-import { createHmac, timingSafeEqual } from 'node:crypto';
-function valid(req, rawBody, secret) {
-  const ts = req.headers['x-sempraberto-timestamp'];
-  if (Math.abs(Date.now() / 1000 - Number(ts)) > 300) return false;           // anti-replay
-  const expected = createHmac('sha256', secret).update(`${ts}.${rawBody}`).digest('hex');
-  const got = req.headers['x-sempraberto-signature'] ?? '';
-  return got.length === expected.length && timingSafeEqual(Buffer.from(got), Buffer.from(expected));
-}
-```
+**Trilha 4. Integrar** · Anterior: [Segurança](Seguranca) · Próximo: [Tempo real e webhooks](Tempo-real-e-webhooks)

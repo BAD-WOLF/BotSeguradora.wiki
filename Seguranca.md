@@ -1,5 +1,8 @@
 # Segurança
 
+> **Para quem:** quem opera o servidor e quem precisa responder a um cliente "como vocês protegem os meus dados?".  
+> **Antes, leia:** [Arquitetura](Arquitetura#multiempresa-e-sessões)
+
 Como o sistema protege as conversas e os dados dos clientes de cada empresa, e o que quem opera o servidor precisa fazer.
 Cada proteção abaixo tem teste automático no CI (`apps/api/scripts/smoke.sh`, `apps/api/src/**/*.test.ts`,
 `apps/web/e2e/seguranca.spec.ts`).
@@ -96,3 +99,7 @@ Passo a passo do servidor em [Deploy](Deploy).
    sistema (`unattended-upgrades`).
 5. Ative 2FA na conta do GitHub, do registro do domínio, da Efí e do provedor da VPS.
 6. Dependências: o CI audita a cada PR e o Dependabot abre as atualizações. Aplique as de segurança logo.
+
+---
+
+**Trilha 3. Como funciona** · Anterior: [Fluxos](Fluxos) · Próximo: [API (trilha 4)](API)

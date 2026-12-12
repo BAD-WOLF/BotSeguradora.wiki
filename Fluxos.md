@@ -1,5 +1,13 @@
 # Fluxos
 
+> **Para quem:** quem monta robôs pela API ou cria um editor próprio. No painel, o construtor visual faz tudo isso sem código.  
+> **Antes, leia:** [Glossário](Glossario) (robô, nó, sessão)
+
+Nesta página: [qual formato usar](#qual-formato-usar) · [menu-tree](#formato-visual-menu-tree-recursivo) ·
+[formato de nós](#formato-de-nós-yaml-ou-json) · [legado](#formato-legado-botseguradora)
+
+## Qual formato usar
+
 A API aceita **três formatos** para o mesmo atendimento (todos viram o mesmo grafo de nós no motor):
 
 | Formato | Para quem | Como enviar |
@@ -89,9 +97,7 @@ não usa emojis.
 `id`s: letras, números, `_` e `-` (o painel gera aleatórios). Erros de validação voltam com o caminho
 (ex.: `menu.options.1.step.options.0.label`).
 
----
-
-# Formato de nós (YAML ou JSON)
+## Formato de nós (YAML ou JSON)
 
 Um fluxo é um grafo de **nós**. Cada mensagem do cliente avança a conversa a partir do nó atual.
 O motor (`packages/flow-engine`) é puro: recebe o estado da sessão e o texto, devolve as respostas, o novo
@@ -129,7 +135,7 @@ flowchart TB
 
 Numa sessão nova, a primeira mensagem sempre começa pelo nó `start` (só "parar" vale antes disso).
 
-## Estrutura
+### Estrutura
 
 ```yaml
 version: 1
@@ -159,13 +165,13 @@ nodes:
   inicio: { type: message, text: "Olá!", next: menu }
 ```
 
-## Templates
+### Templates
 
 `{{vars.x}}` (respostas coletadas), `{{contact.name}}`, `{{contact.phone}}`, variáveis globais pelo nome (`{{empresa}}`),
 caminhos (`{{vars.servico.label}}`, `{{vars.horario.meta.resourceName}}`) e valor padrão: `{{contact.name|cliente}}`.
 Nas ações, `"{{vars}}"` sozinho passa o objeto inteiro (não vira texto).
 
-## Nós
+### Nós
 
 | Tipo | Campos | Comportamento |
 |---|---|---|
@@ -179,13 +185,13 @@ Nas ações, `"{{vars}}"` sozinho passa o objeto inteiro (não vira texto).
 | `end` | `text?`, `saveSubmission?` | Encerra. Com `saveSubmission: true`, grava `vars` em **Respostas** e dispara `submission.created`. |
 | `goto` | `next` | Salto. |
 
-### Validações (`validate.type`)
+#### Validações (`validate.type`)
 
 `text` (minLength, maxLength) · `number` / `integer` (min, max) · `email` · `phone` · `cpf` · `cnpj` ·
 `date` (DD/MM/AAAA, `futureOnly`, devolve AAAA-MM-DD) · `time` (HH:MM) · `regex` (`pattern`) · `yesno` (devolve true/false).
 `errorText` personaliza a mensagem.
 
-### Fontes de lista (`list.source`)
+#### Fontes de lista (`list.source`)
 
 | Fonte | Parâmetros | Itens |
 |---|---|---|
@@ -195,7 +201,7 @@ Nas ações, `"{{vars}}"` sozinho passa o objeto inteiro (não vira texto).
 | `slots` | `serviceId`/`serviceKey`, `resourceId?`, `date`, `limit?` | Horários livres (id ISO; `meta.resourceId`, `meta.resourceName`) |
 | `my_appointments` | — | Próximos agendamentos do contato |
 
-### Ações (`action.action`)
+#### Ações (`action.action`)
 
 | Ação | Parâmetros |
 |---|---|
@@ -222,7 +228,7 @@ flowchart LR
   conf -->|Refazer| q
 ```
 
-## Diferenças em relação ao BotSeguradora original
+### Diferenças em relação ao BotSeguradora original
 
 O BotSeguradora guardava o estado em variáveis globais (`currentMenu`, `previousMenus`), compartilhadas por **todos**
 os clientes: duas pessoas conversando ao mesmo tempo embaralhavam o menu uma da outra. Aqui cada conversa tem a
@@ -239,3 +245,9 @@ flowchart LR
     b2["cliente B"] --> sb[("sessão de B")]
   end
 ```
+
+Para testar qualquer formato sem salvar: `POST /api/flows/simulate` ([API](API#robôs-e-imagens)).
+
+---
+
+**Trilha 3. Como funciona** · Anterior: [Agenda](Agenda) · Próximo: [Segurança](Seguranca)

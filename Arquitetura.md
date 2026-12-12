@@ -1,5 +1,12 @@
 # Arquitetura
 
+> **Para quem:** quem vai mexer no código ou operar o servidor e precisa saber como as peças conversam.  
+> **Antes, leia:** [Glossário](Glossario) e a imagem geral na [Home](Home#o-sistema-em-uma-imagem)
+
+Nesta página: [processos](#processos) · [caminho de uma mensagem](#caminho-de-uma-mensagem) ·
+[multiempresa e sessões](#multiempresa-e-sessões) · [filas](#filas-bullmq) · [cobrança](#cobrança) ·
+[observabilidade](#observabilidade). A agenda tem página própria: [Agenda](Agenda).
+
 ## Processos
 
 Uma única imagem (`apps/api`) com três papéis, escolhidos pelo comando:
@@ -95,71 +102,6 @@ sequenceDiagram
   I->>P: uso do plano, efeitos (atendente, formulário, opt-out) e sessão da conversa
 ```
 
-## Agenda
-
-```mermaid
-flowchart LR
-  exp["expediente<br/>(availability_rules)"] --> livres
-  ag["agendamentos ativos"] -->|subtrai| livres
-  folga["folgas e feriados"] -->|subtrai| livres
-  goo["eventos do Google<br/>(profissional com agenda própria)"] -->|subtrai| livres
-  livres["horários livres"] --> regras["duração, intervalo entre atendimentos,<br/>grade e antecedência mínima,<br/>no fuso da empresa (Luxon)"]
-  regras --> lista["lista para o cliente"]
-```
-
-"Qualquer profissional" junta todos os aptos e escolhe o primeiro livre em cada horário.
-
-```mermaid
-sequenceDiagram
-  participant A as Cliente A
-  participant B as Cliente B
-  participant API as API / robô
-  participant P as Postgres
-  A->>API: 14:00 com Ana
-  B->>API: 14:00 com Ana
-  API->>P: insere A
-  API->>P: insere B
-  P-->>API: A gravado
-  P--xAPI: B recusado (EXCLUDE USING gist: sobreposição)
-  API-->>A: confirmado
-  API-->>B: 409, o robô oferece outro horário
-```
-
-Depois de criar ou alterar um agendamento:
-
-```mermaid
-flowchart LR
-  mud["agendamento criado ou alterado"] --> cal["fila calendar<br/>evento no Google"]
-  mud --> lem["fila reminders<br/>lembrete com id fixo por agendamento<br/>(remarcar substitui)"]
-  mud --> rt["Socket.IO<br/>appointment:update"]
-  mud --> wh["webhook<br/>appointment.*"]
-```
-
-## Cobrança
-
-Detalhes de negócio em [Planos e cobrança](Planos-e-cobranca). No código:
-
-- `modules/billing/service.ts`: faturas, assinatura, emissão (Pix com vencimento, boleto com Pix ou manual), conferência
-  na Efí, baixa, renovação, atraso e suspensão.
-- `lib/efi/*`: cliente HTTP da Efí (OAuth com cache no Redis, mTLS do Pix), leitura do certificado `.p12`/`.pem` e o
-  teste de conexão do Admin.
-- Cálculos puros (períodos, proporcional, txid, CPF/CNPJ) ficam em `math.ts`, `documents.ts` e `plans-data.ts`,
-  testáveis sem banco.
-
-```mermaid
-flowchart LR
-  sched["upsertJobScheduler<br/>a cada 15 min"] -->|job cycle| fila["fila billing"]
-  aviso["aviso da Efí<br/>(webhook Pix ou boleto)"] -->|job sync| fila
-  botao["Conferir pagamento<br/>(no máximo a cada 20 s)"] --> sync
-  fila --> ciclo["cycle: renova o que venceu,<br/>marca atraso, suspende, confere abertas"]
-  fila --> sync["sync: relê a cobrança na Efí"]
-  ciclo --> sync
-  sync -->|"paga na Efí"| baixa["baixa da fatura<br/>e plano liberado"]
-  sync -->|"não paga"| nada["nada muda"]
-```
-
-O aviso da Efí nunca dá baixa sozinho: ele só dispara a releitura na Efí.
-
 ## Multiempresa e sessões
 
 Toda consulta filtra por `tenant_id` vindo do token ou da chave de API; IDs recebidos são conferidos contra a empresa.
@@ -200,6 +142,31 @@ flowchart LR
   rem & cal & whq & em & bil --> wkc["worker consome"]
 ```
 
+## Cobrança
+
+Detalhes de negócio em [Planos e cobrança](Planos-e-cobranca). No código:
+
+- `modules/billing/service.ts`: faturas, assinatura, emissão (Pix com vencimento, boleto com Pix ou manual), conferência
+  na Efí, baixa, renovação, atraso e suspensão.
+- `lib/efi/*`: cliente HTTP da Efí (OAuth com cache no Redis, mTLS do Pix), leitura do certificado `.p12`/`.pem` e o
+  teste de conexão do Admin.
+- Cálculos puros (períodos, proporcional, txid, CPF/CNPJ) ficam em `math.ts`, `documents.ts` e `plans-data.ts`,
+  testáveis sem banco.
+
+```mermaid
+flowchart LR
+  sched["upsertJobScheduler<br/>a cada 15 min"] -->|job cycle| fila["fila billing"]
+  aviso["aviso da Efí<br/>(webhook Pix ou boleto)"] -->|job sync| fila
+  botao["Conferir pagamento<br/>(no máximo a cada 20 s)"] --> sync
+  fila --> ciclo["cycle: renova o que venceu,<br/>marca atraso, suspende, confere abertas"]
+  fila --> sync["sync: relê a cobrança na Efí"]
+  ciclo --> sync
+  sync -->|"paga na Efí"| baixa["baixa da fatura<br/>e plano liberado"]
+  sync -->|"não paga"| nada["nada muda"]
+```
+
+O aviso da Efí nunca dá baixa sozinho: ele só dispara a releitura na Efí.
+
 ## Observabilidade
 
 ```mermaid
@@ -214,3 +181,7 @@ flowchart LR
 Há instâncias por status, mensagens recebidas e enviadas, latência HTTP, agendamentos criados e métricas do Node.
 Os logs são JSON (pino), prontos para Loki ou ELK, e ocultam senhas, tokens, cookies e segredos. Healthchecks em
 `/api/health`, `:9101/health` e `:9102/health`.
+
+---
+
+**Trilha 3. Como funciona** · Anterior: [Documentação](Documentacao) · Próximo: [Agenda](Agenda)

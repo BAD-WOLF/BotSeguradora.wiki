@@ -1,5 +1,8 @@
 # Comercial e LGPD
 
+> **Para quem:** quem vende, revende ou responde pelo negócio.  
+> **Antes, leia:** [Planos e cobrança](Planos-e-cobranca)
+
 > Não é aconselhamento jurídico. Valide com um advogado os termos de uso, o contrato e a política de privacidade.
 
 ## WhatsApp não oficial (Baileys)
@@ -65,3 +68,7 @@ Planos, preços e a cobrança pela Efí estão em [Planos e cobrança](Planos-e-
 - [ ] Efí em produção: aplicação com os escopos, certificado `.p12` enviado, chave Pix, **Testar agora** sem falhas
 - [ ] Números de teste para homologar cada atualização do Baileys
 - [ ] Monitoramento com alertas (número desconectado, erros 5xx)
+
+---
+
+**Trilha 6. Negócio** · Anterior: [Planos e cobrança](Planos-e-cobranca) · Próximo: [Início](Home)

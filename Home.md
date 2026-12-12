@@ -2,32 +2,40 @@
 
 Seu WhatsApp atendendo sozinho, a qualquer hora.
 
-O Sempraberto é uma plataforma SaaS multiempresa. Cada empresa conecta o próprio WhatsApp (via Baileys) e monta um
-atendimento automático com menus. O robô responde dúvidas, mostra serviços e preços com fotos, faz perguntas e marca
-horários na agenda, com sincronização no Google Agenda. O mesmo sistema atende barbearia, salão, restaurante,
-clínica, oficina, seguradora e qualquer negócio que atende pelo WhatsApp: muda só o fluxo.
+O Sempraberto é uma plataforma (SaaS) que várias empresas usam ao mesmo tempo. Cada empresa conecta o próprio
+WhatsApp e monta, sem saber programar, um atendimento automático com menus: o robô responde dúvidas, mostra serviços e
+preços com fotos, faz perguntas e marca horários na agenda, com sincronização no Google Agenda. Serve para barbearia,
+salão, restaurante, clínica, oficina, seguradora e qualquer negócio que atende pelo WhatsApp: muda só o fluxo.
 
-Há duas frentes de venda:
+Há duas frentes de venda: o **painel**, para quem não entende de tecnologia, e a **API**, para integradores e revenda.
 
-- **Painel** para quem não entende de tecnologia: login por empresa, QR Code, construtor visual de menus, agenda,
-  conversas, planos e pagamento por Pix ou boleto.
-- **API** para integradores e revenda: REST documentada no Swagger (`/api/docs`), chaves de API e webhooks assinados.
+## Por onde começar
 
-## Páginas
-
-| Página | Para quem | O que tem |
+| Você quer... | Comece por | Depois |
 |---|---|---|
-| [Primeiros passos](Primeiros-passos) | quem desenvolve | `make dev` (tudo em Docker), node_modules de fora ou de dentro, testes, prints do guia |
-| [Arquitetura](Arquitetura) | quem desenvolve | processos, caminho de uma mensagem, agenda, filas, observabilidade |
-| [Fluxos](Fluxos) | quem monta robôs pela API | formato visual `menu-tree`, YAML/JSON de nós, validações, ações |
-| [API](API) | integradores | autenticação, endpoints, tempo real, webhooks e verificação da assinatura |
-| [Planos e cobrança](Planos-e-cobranca) | quem vende | planos, limites, Efí Bank (Pix e boleto), renovação, atraso, Admin do SaaS |
-| [Deploy](Deploy) | quem opera | instalação em um comando, e-mail, Google, Efí, escala, monitoramento, backup automático |
-| [Segurança](Seguranca) | quem opera e quem compra | isolamento entre empresas, sessões, SSRF, criptografia, checklist do servidor |
-| [Comercial e LGPD](Comercial-e-LGPD) | quem vende | riscos do WhatsApp não oficial, LGPD, Google, revenda, checklist de lançamento |
-| [Contribuindo](Contribuindo) | quem desenvolve | PRs, testes, esta wiki como submódulo e os scripts de git que a sincronizam |
+| entender os termos usados aqui | [Glossário](Glossario) | qualquer trilha abaixo |
+| rodar o projeto no seu computador | [Primeiros passos](Primeiros-passos) | [Ambiente de desenvolvimento](Ambiente-de-desenvolvimento) |
+| mexer no código | [Primeiros passos](Primeiros-passos) | [Arquitetura](Arquitetura), [Contribuindo](Contribuindo) |
+| colocar no ar para clientes | [Produção: roteiro](Deploy) | [Instalação](Instalacao) |
+| integrar outro sistema | [API](API) | [Tempo real e webhooks](Tempo-real-e-webhooks), [Fluxos](Fluxos) |
+| vender ou revender | [Planos e cobrança](Planos-e-cobranca) | [Comercial e LGPD](Comercial-e-LGPD) |
+| resolver um erro | [Solução de problemas](Solucao-de-problemas) | |
 
-## Em uma imagem
+## Trilhas
+
+As páginas estão separadas em trilhas. Dentro de cada uma, leia na ordem: no fim de toda página há o link para a
+próxima.
+
+| Trilha | Páginas, na ordem |
+|---|---|
+| **1. Comece aqui** | [Glossário](Glossario) · [Primeiros passos](Primeiros-passos) · [Solução de problemas](Solucao-de-problemas) |
+| **2. Desenvolver** | [Ambiente de desenvolvimento](Ambiente-de-desenvolvimento) · [Testes](Testes) · [Contribuindo](Contribuindo) · [Documentação](Documentacao) |
+| **3. Como funciona** | [Arquitetura](Arquitetura) · [Agenda](Agenda) · [Fluxos](Fluxos) · [Segurança](Seguranca) |
+| **4. Integrar** | [API](API) · [Tempo real e webhooks](Tempo-real-e-webhooks) |
+| **5. Produção** | [Roteiro](Deploy) · [Instalação](Instalacao) · [Serviços externos](Servicos-externos) · [Backup e restauração](Backup-e-restauracao) · [Atualização e CI/CD](Atualizacao-e-CI-CD) · [Escala e monitoramento](Escala-e-monitoramento) |
+| **6. Negócio** | [Planos e cobrança](Planos-e-cobranca) · [Comercial e LGPD](Comercial-e-LGPD) |
+
+## O sistema em uma imagem
 
 ```mermaid
 flowchart LR
@@ -65,7 +73,7 @@ flowchart LR
   backup -->|"só criptografado (rclone)"| nuvem["armazenamento externo"]
 ```
 
-Detalhes de cada peça em [Arquitetura](Arquitetura).
+Cada peça é explicada em [Arquitetura](Arquitetura). Os nomes (gateway, worker, shard...) estão no [Glossário](Glossario).
 
 ## Onde fica cada coisa no código
 
@@ -84,5 +92,5 @@ flowchart LR
   webapp -. "REST + Socket.IO" .-> apiapp
 ```
 
-> Esta wiki é a pasta `docs/` do repositório principal (submódulo). Edite pelo site ou pelo repositório: os scripts de
-> git juntam as duas edições. Ver [Contribuindo](Contribuindo).
+> Esta wiki também é a pasta `docs/` do repositório (submódulo): dá para editar pelo site ou pelo repositório. Ver
+> [Documentação](Documentacao).

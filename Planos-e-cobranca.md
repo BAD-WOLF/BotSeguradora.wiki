@@ -1,5 +1,13 @@
 # Planos e cobrança
 
+> **Para quem:** quem vende: o que cada plano libera, quanto custa e como o cliente paga.  
+> **Antes, leia:** [Glossário](Glossario)
+
+Nesta página: [planos](#planos) · [como o cliente paga](#como-o-cliente-paga) · [regras](#regras).
+Para **ligar** a Efí no servidor: [Serviços externos](Servicos-externos#efí-bank).
+
+## Planos
+
 Planos, preços e o que cada um libera ficam em `apps/api/src/modules/billing/plans-data.ts`. Os ids (`starter`, `pro`,
 `business`, `enterprise`) são internos; o cliente vê os nomes:
 
@@ -27,7 +35,7 @@ fotos saem só como texto e os lembretes param.
 - o mesmo anel de Status fica no menu lateral e na página inicial; recurso bloqueado aparece com o mesmo selo de cadeado
   em todo o painel e, ao tocar, abre a história daquele recurso.
 
-### Cobrança pela Efí Bank
+## Como o cliente paga
 
 A assinatura é cobrada pela **Efí Bank** (antiga Gerencianet), com **Pix com vencimento** ou **boleto com QR Code Pix**,
 à escolha do cliente. Sem gateway intermediário: o dinheiro cai direto na sua conta Efí.
@@ -55,7 +63,7 @@ sequenceDiagram
 
 Os dados de quem paga mudam em Configurações > Plano.
 
-Regras:
+## Regras
 
 Ao escolher um plano (`POST /billing/checkout`):
 
@@ -125,33 +133,20 @@ sequenceDiagram
 Multa e juros vão na própria cobrança (`BILLING_FINE_PERCENT`, padrão 2%, e `BILLING_INTEREST_PERCENT_MONTH`,
 padrão 1% ao mês).
 
-Configuração (no **Admin do SaaS**, tudo guardado criptografado; as variáveis `EFI_*` do `.env.example` também servem):
-
-1. Na Efí: **API > Aplicações > Criar aplicação**, com os escopos de **Cobranças** (boleto) e de **Pix** `cobv.write`,
-   `cobv.read`, `webhook.write`, `webhook.read`. Cadastre uma **chave Pix** na conta.
-2. Em **Admin do SaaS > Efí Bank**, cole o Client ID e o Client Secret do ambiente, a chave Pix, e envie o certificado
-   `.p12` da aplicação (exigido pela API Pix).
-3. Escolha **Efí Bank** e o ambiente (**Homologação** para testar, depois **Produção**) e toque em **Testar agora**. O teste
-   diz o que funciona (boleto, Pix, avisos de pagamento) e, para cada falha, como resolver. Ele também registra o
-   endereço dos avisos de Pix na Efí, que só aceita **HTTPS público** (`API_URL`).
-4. Na homologação, o botão **Simular pagamento** da fatura dá baixa de verdade no boleto de teste, para validar o fluxo inteiro.
-
-Sem Efí, o modo **manual** emite a fatura com as suas instruções (`BILLING_MANUAL_INSTRUCTIONS` ou o texto do Admin), e você
-dá baixa em **Admin do SaaS > Faturas > Marcar paga**. `BILLING_ALLOW_SIMULATED_PAYMENTS=true` mostra o botão de simular
-no modo manual: só para testes e demonstração, nunca em produção.
-
 Outro provedor? `POST /api/billing/webhook` continua aceitando `{ tenantId, plan, status }` assinado com HMAC
 (`BILLING_WEBHOOK_SECRET`), para um adaptador próprio.
 
 As respostas das perguntas frequentes (fidelidade, cancelamento) estão em `apps/web/src/components/pricing/Pricing.tsx`:
 ajuste à sua política comercial.
 
-### Para testar sem conta na Efí
+## Para testar sem conta na Efí
 
 `apps/api/scripts/fake-efi.mjs` é uma Efí de mentira (só Node, sem dependências) que responde como as APIs de verdade e
 imita o pagamento: `POST /_test/pay/<txid ou charge_id>` marca como paga e manda o aviso para o sistema. O CI usa ela
-para testar Pix e boleto de ponta a ponta. Ver [Primeiros passos](Primeiros-passos).
+para testar Pix e boleto de ponta a ponta. No `make dev` ela já roda sozinha (serviço `efi`): ver [Ambiente de desenvolvimento](Ambiente-de-desenvolvimento#e-mails-whatsapp-e-cobrança-no-desenvolvimento).
 
-### Por dentro
+Por dentro: seção Cobrança em [Arquitetura](Arquitetura#cobrança) e as rotas em [API](API#planos-e-cobrança).
 
-Ver a seção Cobrança em [Arquitetura](Arquitetura) e os endpoints em [API](API).
+---
+
+**Trilha 6. Negócio** · Anterior: [Escala e monitoramento](Escala-e-monitoramento) · Próximo: [Comercial e LGPD](Comercial-e-LGPD)
