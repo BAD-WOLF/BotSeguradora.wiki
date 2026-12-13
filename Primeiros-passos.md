@@ -98,7 +98,9 @@ Depois disso o terminal mostra os logs. `Ctrl+C` só para de mostrar: tudo conti
 3. Na primeira entrada aparece o **assistente** (3 telas: endereço e horário, serviços, quem atende). Na conta de exemplo
    tudo já está cadastrado: toque em **Configurar depois**.
 4. A empresa de exemplo é uma barbearia, com serviços, profissionais e um robô prontos. Passeie por **Robô de atendimento**,
-   **Agenda** e **Conversas**.
+   **Agenda** (o mês inteiro) e **Conversas**. A conversa de exemplo terminou em agendamento: a bolinha vermelha em
+   **Agenda** e em **Conversas** mostra o que ainda não foi visto, e apaga quando você abre.
+5. Prefere ver tudo antes? Em **Como usar** há um vídeo de 2 minutos, do cadastro ao QR Code.
 
 Quer ver o primeiro acesso de um cliente de verdade? Crie uma conta nova em http://localhost:5173/register: depois de
 confirmar o e-mail (no Mailpit), o assistente sugere serviços, preços e horários do ramo escolhido e termina com o robô

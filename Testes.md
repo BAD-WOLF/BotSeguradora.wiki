@@ -11,6 +11,7 @@
 | `make dev-simular` | mensagem recebida de ponta a ponta com WhatsApp simulado |
 | `apps/api/scripts/smoke.sh` | API rodando: login, agenda, horário duplicado, planos, faturas, Efí de teste (Pix e boleto), ataques de segurança |
 | `cd apps/web && npx playwright test` | painel no navegador (computador e celular), com a mesma política de segurança (CSP) da produção |
+| `apps/web/e2e/agenda.spec.ts` | Agenda do mês, bolinhas vermelhas (agendamento novo e mensagem nova) e marcação do agendamento na conversa |
 
 O workflow **Testes** (`.github/workflows/ci.yml`) roda tudo isso a cada push e PR: typecheck, unitários, build,
 integração com Postgres e Redis reais, a API compilada em modo produção com a Efí de teste, Playwright, build das
@@ -64,6 +65,31 @@ make prints
 
 Ele aplica os dados de exemplo no banco do `make dev`, simula uma conversa, compila o painel, sobe o `vite preview` na
 porta 4173 (que repassa `/api` para a API do `make dev`) e tira os prints.
+
+## Vídeo tutorial do "Como usar"
+
+O vídeo da página **Como usar** (`apps/web/public/como-usar/tutorial.mp4`, com capa `.jpg` e legendas `.vtt`) também é
+gravado do painel de verdade, com um script do Playwright (`apps/web/video/tutorial.spec.ts`): ele cria uma conta,
+confirma o e-mail, passa pelo assistente, testa o robô, marca um horário na Agenda e abre o QR Code.
+
+```mermaid
+flowchart LR
+  pw["Playwright clica no painel<br/>(cursor e legendas desenhados por cima)"] --> cdp["Chrome filma a tela<br/>quadro a quadro (JPEG)"]
+  cdp --> ff["ffmpeg junta em MP4<br/>30 quadros por segundo"]
+  ff --> out["tutorial.mp4, tutorial.jpg<br/>e tutorial.vtt"]
+```
+
+Precisa do `ffmpeg` instalado no computador. Com o `make dev` no ar e os passos 1 e 2 da seção acima feitos:
+
+```bash
+make video
+```
+
+O QR Code do final é um código de exemplo (o script entrega o evento `wa:qr` ao painel): o código de verdade só existe
+na hora em que alguém vai ler com o celular. A legenda do vídeo avisa isso.
+
+Na CI, o job **Build das imagens Docker** sobe a imagem do painel e confere que o nginx entrega o vídeo, a legenda e os
+prints com o tipo certo (a legenda precisa de `text/vtt`) e com os cabeçalhos de segurança.
 
 ---
 

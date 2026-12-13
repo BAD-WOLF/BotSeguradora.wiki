@@ -53,6 +53,32 @@ flowchart LR
   mud --> wh["webhook<br/>appointment.*"]
 ```
 
+## No painel: o mês inteiro e os agendamentos novos
+
+A tela **Agenda** mostra o mês inteiro (de segunda a domingo), com até três horários por dia e um "+ mais" quando passa
+disso. Tocar em um dia abre a lista completa dele embaixo; se o dia estiver vazio, aparecem os próximos horários marcados.
+O link "Ver na agenda" das conversas abre direto no dia certo (`/agenda?dia=AAAA-MM-DD`).
+
+Agendamento que chegou pelo robô ou pela API nasce **novo** (`appointments.seen_at` vazio). O que alguém marca pelo
+painel já nasce visto.
+
+```mermaid
+flowchart LR
+  robo["cliente agenda pelo WhatsApp<br/>(ou por um sistema, pela API)"] --> novo["seen_at vazio"]
+  novo --> bol["bolinha vermelha em Agenda<br/>(GET /notifications)"]
+  novo --> ini["aviso no Início"]
+  novo --> conv["etiqueta NOVO na conversa"]
+  abre["dono abre a Agenda"] -->|"POST /appointments/seen"| visto["seen_at = agora<br/>a bolinha apaga"]
+  abre --> dest["os novos ficam destacados<br/>enquanto a página estiver aberta"]
+```
+
+A bolinha de **Conversas** conta as conversas com mensagens que ninguém leu (`conversations.unread`). Abrir a conversa
+zera; com ela aberta, as mensagens que chegam já contam como lidas. O número total também aparece no título da aba do
+navegador, como "(3) Sempraberto".
+
+Nas **Conversas**, quem agendou ganha uma etiqueta na lista (filtro "Agendaram") e, no meio das mensagens, uma marcação
+no ponto em que o agendamento foi feito, com o serviço, o profissional e a data.
+
 ## Google Agenda
 
 Cada empresa conecta a própria conta Google em **Configurações > Google Agenda** (o dono da plataforma libera a integração

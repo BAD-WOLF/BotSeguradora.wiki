@@ -115,8 +115,11 @@ POST   /instances/:id/disconnect | /logout
 POST   /instances/:id/messages         { to, text?, image? }  to = número com DDI (5511999998888); grupos não
 
 GET    /conversations?status=human|bot
-GET    /conversations/:id/messages
+GET    /conversations/:id/messages        abrir zera as mensagens novas da conversa
+POST   /conversations/:id/read            marca como lida (conversa aberta na tela)
+GET    /conversations/:id/appointments    agendamentos do cliente desta conversa (marcações no chat)
 POST   /conversations/:id/takeover | /release | /reply { text?, image? }
+GET    /notifications                     { agenda, conversas }: números das bolinhas vermelhas
 GET    /contacts?q=  ·  GET /contacts/:id/export  ·  DELETE /contacts/:id   (LGPD)
 GET    /submissions                    respostas de formulários
 ```
@@ -147,6 +150,7 @@ GET    /availability/slots?serviceId=&resourceId=&date=AAAA-MM-DD
 GET    /appointments?from=&to=&resourceId=&status=
 POST   /appointments                   { serviceId|serviceKey, resourceId?, start, contactId?, customerName?, partySize?, notes?, force? }
 PATCH  /appointments/:id               { status?, start?, resourceId?, notes? }
+POST   /appointments/seen              { ids? }  marca os novos como vistos (sem ids: todos)
 GET    /google/status · POST /google/connect · GET /google/calendars · PATCH /google · DELETE /google
 GET    /google/callback                retorno do Google depois da autorização (não é chamada direto)
 ```

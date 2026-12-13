@@ -75,6 +75,7 @@ Para o editor (autocompletar e tipos) enxergar as dependências sem instalar nad
 | `make dev-zerar` | **apaga** banco, fotos e `node_modules` do ambiente de desenvolvimento |
 | `make dev-ajuda` | lista estes comandos |
 | `make prints` | regera os prints do guia "Como usar" (ver [Testes](Testes#prints-do-guia-como-usar)) |
+| `make video` | regrava o vídeo tutorial do "Como usar" (ver [Testes](Testes#vídeo-tutorial-do-como-usar)) |
 
 ## Seu terminal: bash, zsh ou fish
 

@@ -30,6 +30,9 @@ sequenceDiagram
 Eventos da empresa: `wa:qr`, `wa:pairing_code`, `wa:status`, `message:new`, `conversation:update`,
 `appointment:update`, `handoff:requested`.
 
+As bolinhas vermelhas da barra lateral (Agenda e Conversas) são atualizadas por `appointment:update` e `message:new`, e
+também a cada 30 segundos, para o caso de a conexão em tempo real cair. Os números vêm de `GET /api/notifications`.
+
 ## Webhooks
 
 Eventos: `message.received`, `appointment.created`, `appointment.updated`, `appointment.cancelled`,
