@@ -95,9 +95,19 @@ Depois disso o terminal mostra os logs. `Ctrl+C` só para de mostrar: tudo conti
 
 1. Abra http://localhost:5173 no navegador.
 2. Entre com `admin@sempraberto.local` e a senha `admin12345`. Essa conta é de exemplo e só existe no seu computador.
-3. Na primeira entrada aparece o guia **Como usar**: avance até o fim.
+3. Na primeira entrada aparece o **assistente** (3 telas: endereço e horário, serviços, quem atende). Na conta de exemplo
+   tudo já está cadastrado: toque em **Configurar depois**.
 4. A empresa de exemplo é uma barbearia, com serviços, profissionais e um robô prontos. Passeie por **Robô de atendimento**,
    **Agenda** e **Conversas**.
+
+Quer ver o primeiro acesso de um cliente de verdade? Crie uma conta nova em http://localhost:5173/register: depois de
+confirmar o e-mail (no Mailpit), o assistente sugere serviços, preços e horários do ramo escolhido e termina com o robô
+marcando um horário de teste.
+
+```mermaid
+flowchart LR
+  cad["cadastro"] --> conf["confirma o e-mail"] --> a1["1. endereço e horário"] --> a2["2. serviços sugeridos<br/>(editáveis)"] --> a3["3. quem atende<br/>(já com o nome da pessoa)"] --> teste["teste do robô<br/>marcando horário"] --> wa["conectar o WhatsApp"]
+```
 
 ## 5. Ver o robô funcionando
 

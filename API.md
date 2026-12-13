@@ -95,6 +95,10 @@ POST   /auth/password                  { current, next }    devolve sessão nova
 POST   /auth/guide-seen                marca o guia "Como usar" como visto
 
 GET    /tenant  ·  PATCH /tenant       dados e regras da empresa
+GET    /business/info                 variáveis do robô ({{servicos}}, {{endereco}}, {{horario}}) e robôs com texto de exemplo
+GET    /onboarding  ·  POST /onboarding   assistente do primeiro acesso: sugestões do ramo; grava endereço, horário,
+                                       serviços e quem atende de uma vez (dono e administrador)
+GET    /app-config                    configuração pública do painel (devMailbox só no desenvolvimento)
 GET    /users   ·  POST /users  ·  PATCH /users/:id  ·  DELETE /users/:id
                                        só o dono cria, altera ou remove administradores
 GET    /api-keys · POST /api-keys · DELETE /api-keys/:id   (a chave aparece uma vez só)

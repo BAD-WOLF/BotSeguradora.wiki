@@ -19,6 +19,7 @@
 | Expediente, folga | `availability_rules`, `time_off` | horários de trabalho e bloqueios (férias, feriados) |
 | Agendamento | `appointment` | um horário marcado; pendente, confirmado, cancelado, concluído ou falta |
 | Lembrete | fila `reminders` | mensagem antes do horário, com confirmação "1" ou "2" |
+| Assistente | `/comecar` | as 3 telas do primeiro acesso de quem é dono: endereço e horário, serviços e quem atende, já sugeridos pelo ramo |
 | Respostas | `submission` | o que o cliente respondeu num formulário do robô |
 | Plano, teste grátis | `plan`, `trial` | o que a empresa contratou e os limites dele. Ver [Planos e cobrança](Planos-e-cobranca) |
 | Fatura | `invoice` | cobrança por Pix ou boleto, emitida pela Efí Bank |

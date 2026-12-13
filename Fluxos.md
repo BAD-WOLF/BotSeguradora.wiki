@@ -168,8 +168,29 @@ nodes:
 ### Templates
 
 `{{vars.x}}` (respostas coletadas), `{{contact.name}}`, `{{contact.phone}}`, variáveis globais pelo nome (`{{empresa}}`),
+as **variáveis do negócio** (abaixo),
 caminhos (`{{vars.servico.label}}`, `{{vars.horario.meta.resourceName}}`) e valor padrão: `{{contact.name|cliente}}`.
 Nas ações, `"{{vars}}"` sozinho passa o objeto inteiro (não vira texto).
+
+#### Variáveis do negócio
+
+A API preenche estas variáveis com o que está cadastrado **agora**, em toda mensagem (no WhatsApp e no teste do
+painel). Assim o robô nunca mostra um preço ou endereço de exemplo, e mudar um serviço muda o robô na hora.
+
+| Variável | No construtor visual | Vem de |
+|---|---|---|
+| `{{servicos}}` | botão **+ serviços e preços** | serviços ativos: `*Corte*: R$ 40,00 · 30 min`, um por linha |
+| `{{endereco}}` | botão **+ endereço** | Configurações > Empresa (ou o assistente) |
+| `{{horario}}` | botão **+ horário de funcionamento** | horário de funcionamento, agrupado: "Segunda a sexta, das 9h às 19h"; sem ele, o expediente da equipe |
+
+```mermaid
+flowchart LR
+  cad["serviços, endereço e horário<br/>cadastrados no painel"] --> api["API monta as variáveis<br/>a cada mensagem"] --> robo["robô responde<br/>com os dados de agora"]
+```
+
+Variáveis com o mesmo nome em `variables` do próprio fluxo têm prioridade. Os modelos de cada ramo já usam
+`{{servicos}}` em "Serviços e preços" e `{{endereco}}` + `{{horario}}` em "Endereço e horário". Robôs antigos com texto
+de exemplo ("Rua Exemplo", "exemplo.com") mostram um aviso na tela do robô, com o botão **Trocar pelos dados reais**.
 
 ### Nós
 

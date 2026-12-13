@@ -17,6 +17,16 @@ integração com Postgres e Redis reais, a API compilada em modo produção com 
 imagens Docker e auditoria de dependências. Um job à parte roda o próprio `make dev` do zero e confere painel, API,
 e-mail no Mailpit, recarga ao salvar, reaproveitamento do `node_modules` (de dentro e de fora) e os testes no container.
 
+## Acessibilidade
+
+`apps/web/e2e/acessibilidade.spec.ts` roda o **axe** (WCAG 2.1 nível AA, a referência da Lei Brasileira de Inclusão)
+nas páginas públicas e em todas as telas do painel, nos temas claro e escuro e na tela de celular, e falha com qualquer
+violação ou se a página ficar mais larga que a tela. Também confere com o teclado: janelas (Esc fecha, foco preso e
+devolvido), o atalho **Pular para o conteúdo** e o botão **Mostrar** da senha.
+
+Ao criar uma tela: use `Field`/`PasswordField`/`Modal` de `components/ui.tsx` (já acessíveis), dê nome a campos sem
+rótulo visível (`aria-label`) e rode `npx playwright test e2e/acessibilidade.spec.ts`.
+
 ## Rodar no seu computador
 
 | Teste | Como |
