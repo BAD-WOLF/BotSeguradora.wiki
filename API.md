@@ -85,7 +85,10 @@ GET    /docs · GET /docs/json          Swagger e OpenAPI
 ### Conta
 
 ```
-POST   /auth/register | /auth/login | /auth/refresh | /auth/logout
+POST   /auth/register | /auth/login | /auth/refresh | /auth/logout   (register: { company, name, email, password, segment, phone })
+GET    /verification                   { required, verified, channels, phoneMasked }: confirmação do WhatsApp do teste grátis
+POST   /verification/send              { phone, channel? }  manda o código (whatsapp | sms | simulado)
+POST   /verification/check             { code }  -> { ok, trial: ok | used }
 GET    /auth/me                        usuário e empresa (sem dados de cobrança)
 POST   /auth/verify-email              { token }  link do e-mail de confirmação (devolve sessão)
 POST   /auth/resend-verification
@@ -110,7 +113,7 @@ GET    /api-keys · POST /api-keys · DELETE /api-keys/:id   (a chave aparece um
 GET    /instances                      números de WhatsApp
 POST   /instances                      { name, flowId? }
 PATCH  /instances/:id  ·  DELETE /instances/:id
-POST   /instances/:id/connect          { pairingPhone? }  QR (evento wa:qr) ou código (wa:pairing_code)
+POST   /instances/:id/connect          { pairingPhone? }  QR (evento wa:qr) ou código (wa:pairing_code); teste grátis sem número confirmado: 403
 POST   /instances/:id/disconnect | /logout
 POST   /instances/:id/messages         { to, text?, image? }  to = número com DDI (5511999998888); grupos não
 
@@ -145,6 +148,7 @@ O formato dos robôs está em [Fluxos](Fluxos).
 
 ```
 GET    /services | /resources | /time-off       (+ POST/PATCH/DELETE; aceitam image: "media:<id>")
+       serviço: { durationMode: fixed | range | none, durationMin, durationMaxMin? }  (range: max > min)
 GET    /availability/dates?serviceId=&resourceId=&days=
 GET    /availability/slots?serviceId=&resourceId=&date=AAAA-MM-DD
 GET    /appointments?from=&to=&resourceId=&status=
@@ -191,6 +195,8 @@ POST   /admin/billing/certificate · DELETE /admin/billing/certificate/:env
 POST   /admin/billing/test                                   teste de conexão com a Efí
 POST   /admin/billing/cycle                                  roda o ciclo de cobrança agora
 GET    /admin/google · PUT /admin/google · DELETE /admin/google   cliente OAuth do Google Agenda (vale na hora; a chave nunca volta)
+GET    /admin/verification · PUT /admin/verification            canais do código de confirmação (WhatsApp da plataforma, SMS Gateway)
+POST   /admin/verification/test        { phone, channel }  mensagem de teste
 GET    /admin/invoices · POST /admin/invoices/:id/{mark-paid|cancel|reissue|sync}
 ```
 

@@ -102,13 +102,14 @@ Depois disso o terminal mostra os logs. `Ctrl+C` só para de mostrar: tudo conti
    **Agenda** e em **Conversas** mostra o que ainda não foi visto, e apaga quando você abre.
 5. Prefere ver tudo antes? Em **Como usar** há um vídeo de 2 minutos, do cadastro ao QR Code.
 
-Quer ver o primeiro acesso de um cliente de verdade? Crie uma conta nova em http://localhost:5173/register: depois de
-confirmar o e-mail (no Mailpit), o assistente sugere serviços, preços e horários do ramo escolhido e termina com o robô
+Quer ver o primeiro acesso de um cliente de verdade? Crie uma conta nova em http://localhost:5173/register (escolha o
+tipo do negócio: nada vem escolhido). Depois de confirmar o e-mail e o código do WhatsApp (os dois chegam no Mailpit,
+porque no seu computador nada sai de verdade), o assistente sugere serviços, preços e horários do ramo escolhido e termina com o robô
 marcando um horário de teste.
 
 ```mermaid
 flowchart LR
-  cad["cadastro"] --> conf["confirma o e-mail"] --> a1["1. endereço e horário"] --> a2["2. serviços sugeridos<br/>(editáveis)"] --> a3["3. quem atende<br/>(já com o nome da pessoa)"] --> teste["teste do robô<br/>marcando horário"] --> wa["conectar o WhatsApp"]
+  cad["cadastro"] --> conf["confirma o e-mail"] --> zap["confirma o WhatsApp<br/>(código)"] --> a1["1. endereço e horário"] --> a2["2. serviços sugeridos<br/>(editáveis)"] --> a3["3. quem atende<br/>(já com o nome da pessoa)"] --> teste["teste do robô<br/>marcando horário"] --> wa["conectar o WhatsApp"]
 ```
 
 ## 5. Ver o robô funcionando

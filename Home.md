@@ -94,3 +94,10 @@ flowchart LR
 
 > Esta wiki também é a pasta `docs/` do repositório (submódulo): dá para editar pelo site ou pelo repositório. Ver
 > [Documentação](Documentacao).
+
+## Autoria
+
+O Sempraberto é um produto da **[VieiraTechnology](https://vieiratechnology.github.io/)** (WhatsApp
+[(71) 98405-6597](https://wa.me/5571984056597)). Código, documentação, vídeos e imagens: © 2026 VieiraTechnology, todos
+os direitos reservados (ver `LICENSE`). O aviso de autoria aparece no site, no painel, nos e-mails e no vídeo, e vai em
+tudo o que for criado no projeto (regra registrada no `CLAUDE.md`).

@@ -9,6 +9,7 @@
 | [Google Agenda](#google-agenda) | sincronizar a agenda das empresas | Admin do SaaS > Google Agenda | não |
 | [Efí Bank](#efí-bank) | cobrar as assinaturas por Pix e boleto | Admin do SaaS > Efí Bank | para cobrar automático |
 | [Fotos (S3)](#fotos-dos-menus) | guardar fotos fora do servidor | `.env` | não |
+| [Código de confirmação](#código-de-confirmação-do-número) | um teste grátis por número (WhatsApp ou SMS) | Admin do SaaS > Confirmação do número | recomendado |
 
 ## E-mail
 
@@ -57,6 +58,47 @@ no modo manual: só para testes e demonstração, nunca em produção.
 
 Outro provedor? `POST /api/billing/webhook` continua aceitando `{ tenantId, plan, status }` assinado com HMAC
 (`BILLING_WEBHOOK_SECRET`), para um adaptador próprio.
+
+## Código de confirmação do número
+
+Quem cria uma conta confirma o próprio WhatsApp com um código de 6 números antes de conectar o robô. Cada número tem
+direito a **um** teste grátis: a segunda conta com o mesmo número é criada, mas sem teste grátis (o robô só responde
+depois de escolher um plano). Os dois jeitos de enviar o código são **sem custo por mensagem**:
+
+| Canal | Como funciona | Custo |
+|---|---|---|
+| WhatsApp da plataforma (recomendado) | um número da própria plataforma, conectado em **Meu WhatsApp** da conta de administração, manda o código | nenhum |
+| SMS por um celular Android | o app de código aberto **SMS Gateway for Android** (sms-gate.app) faz o celular mandar o SMS | só o plano do chip (muitos têm SMS ilimitado) |
+
+SMS de provedor (Twilio, Firebase e outros) é cobrado por mensagem; o Firebase só dá 10 SMS por dia de graça. Por isso
+os dois canais acima.
+
+```mermaid
+flowchart LR
+  cad["cadastro com o WhatsApp"] --> email["confirma o e-mail"] --> pede["Receber o código"]
+  pede --> canal{"canal configurado"}
+  canal -->|WhatsApp| wa["número da plataforma"]
+  canal -->|SMS| sms["celular Android<br/>(SMS Gateway)"]
+  wa --> cod["digita os 6 números"]
+  sms --> cod
+  cod --> uso{"número já liberou<br/>um teste grátis?"}
+  uso -->|não| ok["teste grátis liberado"]
+  uso -->|sim| sem["conta sem teste grátis:<br/>escolhe um plano"]
+```
+
+**Para ligar pelo WhatsApp:** conecte um número só para isso em **Meu WhatsApp** da conta de administração e escolha
+ele em **Admin do SaaS > Confirmação do número no teste grátis**.
+
+**Para ligar por SMS:** instale o SMS Gateway for Android num celular com chip e copie da tela inicial do app o endereço,
+o usuário e a senha para o mesmo cartão. No modo nuvem o endereço é `https://api.sms-gate.app/3rdparty/v1/message`; no
+modo local, `http://IP-do-celular:8080/message` (o servidor precisa enxergar o celular na rede). A senha fica
+criptografada e nunca volta para o navegador.
+
+Use **Enviar mensagem de teste** no mesmo cartão para conferir. Com os dois ligados, quem está confirmando escolhe por
+onde receber. Regras: o código vale 10 minutos, 5 tentativas, 1 reenvio por minuto e 5 códigos por dia por pessoa e por
+número. As contas que já existiam antes desta regra não precisam confirmar.
+
+No `make dev` e nos testes, sem canal configurado, o envio é **simulado**: o código chega por e-mail no Mailpit.
 
 ## Fotos dos menus
 

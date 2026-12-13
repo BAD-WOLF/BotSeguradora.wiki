@@ -69,8 +69,10 @@ porta 4173 (que repassa `/api` para a API do `make dev`) e tira os prints.
 ## Vídeo tutorial do "Como usar"
 
 O vídeo da página **Como usar** (`apps/web/public/como-usar/tutorial.mp4`, com capa `.jpg` e legendas `.vtt`) também é
-gravado do painel de verdade, com um script do Playwright (`apps/web/video/tutorial.spec.ts`): ele cria uma conta,
-confirma o e-mail, passa pelo assistente, testa o robô, marca um horário na Agenda e abre o QR Code.
+gravado do painel de verdade, com um script do Playwright (`apps/web/video/tutorial.spec.ts`): ele cria uma conta
+escolhendo o tipo do negócio, confirma o e-mail e o WhatsApp, passa pelo assistente (com os três jeitos de duração),
+testa o robô, conecta o WhatsApp e mostra um cliente agendando sozinho, ao vivo: a conversa chega com a bolinha
+vermelha, o robô responde, o horário entra na Agenda como "novo". Termina com o cartão da VieiraTechnology.
 
 ```mermaid
 flowchart LR
@@ -85,8 +87,11 @@ Precisa do `ffmpeg` instalado no computador. Com o `make dev` no ar e os passos 
 make video
 ```
 
-O QR Code do final é um código de exemplo (o script entrega o evento `wa:qr` ao painel): o código de verdade só existe
-na hora em que alguém vai ler com o celular. A legenda do vídeo avisa isso.
+O QR Code e a conexão são de exemplo (o script entrega os eventos `wa:qr` e `wa:status` ao painel): o código de
+verdade só existe na hora em que alguém vai ler com o celular. A legenda do vídeo avisa isso. O cliente que agenda é
+de mentira só no transporte: as mensagens dele passam pela rota de desenvolvimento `POST /api/dev/simulate-inbound`,
+que usa o caminho de verdade (contato, conversa, robô, agenda no banco e eventos em tempo real) e só existe quando
+nenhum e-mail sai de verdade (`make dev` e testes).
 
 Na CI, o job **Build das imagens Docker** sobe a imagem do painel e confere que o nginx entrega o vídeo, a legenda e os
 prints com o tipo certo (a legenda precisa de `text/vtt`) e com os cabeçalhos de segurança.

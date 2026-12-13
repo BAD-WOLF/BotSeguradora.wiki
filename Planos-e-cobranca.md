@@ -68,6 +68,12 @@ Os dados de quem paga mudam em Configurações > Plano.
 
 ## Regras
 
+**Teste grátis: um por número.** Toda conta nova confirma o WhatsApp do dono com um código antes de conectar o robô. Se o
+número já liberou um teste grátis em outra conta, a conta nova nasce sem teste grátis (`trialEndsAt` = agora) e o painel
+mostra "O teste grátis acabou". A trava é do banco (`tenants.trial_phone` é único). Como configurar o envio do código:
+[Serviços externos](Servicos-externos#código-de-confirmação-do-número).
+
+
 Ao escolher um plano (`POST /billing/checkout`):
 
 ```mermaid

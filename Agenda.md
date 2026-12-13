@@ -7,11 +7,23 @@
 
 | Peça | No painel | No código |
 |---|---|---|
-| Serviço (duração, preço, intervalo depois) | Serviços e equipe | `services` |
+| Serviço (duração fixa, de tanto a tanto ou nenhuma; preço; intervalo depois) | Serviços e equipe | `services` |
 | Profissional, mesa ou sala (capacidade, agenda do Google própria) | Serviços e equipe | `resources` |
 | Expediente por dia da semana | Serviços e equipe | `availability_rules` |
 | Folgas e feriados | ainda sem tela: pela API (`/time-off`) | `time_off` |
 | Agendamento | Agenda | `appointments` |
+
+## Duração dos serviços
+
+Cada serviço tem um dos três jeitos de duração (`services.duration_mode`):
+
+| Jeito | O cliente vê | A agenda reserva |
+|---|---|---|
+| Tempo fixo (`fixed`) | "30 min" | `duration_min` |
+| De tanto a tanto (`range`) | "30 a 45 min" | o maior tempo (`duration_max_min`), para nunca encavalar dois clientes |
+| Sem duração (`none`) | nada, só o nome e o preço | `duration_min`, que o painel chama de "a agenda segura" (30 min de início) |
+
+As regras ficam em `apps/api/src/modules/catalog/duration.ts` (e a cópia do painel em `apps/web/src/lib/duration.ts`).
 
 ## Horários livres e horário duplicado
 

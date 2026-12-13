@@ -9,6 +9,8 @@
 | Empresa | `tenant` | cada cliente que assina o Sempraberto. Tudo (conversas, agenda, robôs) pertence a uma empresa e nenhuma vê a outra |
 | Dono, administrador, atendente | `owner`, `admin`, `agent` | papéis das pessoas da empresa no painel. Só o dono mexe em administradores |
 | Conexão (número) | `instance` | um número de WhatsApp ligado pelo QR Code. Uma empresa pode ter mais de uma, conforme o plano |
+| Confirmação do número | `phone_codes`, `tenants.trial_phone` | código de 6 números que o dono recebe no WhatsApp (ou por SMS) ao criar a conta. Libera o teste grátis, um por número |
+| Duração do serviço | `duration_mode` | fixa ("30 min"), de tanto a tanto ("30 a 45 min", a agenda reserva o maior) ou nenhuma (o cliente não vê tempo) |
 | Robô (fluxo) | `flow` | o atendimento automático: menus, mensagens, perguntas, agendamento. Ver [Fluxos](Fluxos) |
 | Construtor visual | `menu-tree` | o editor de robôs do painel, feito de menus dentro de menus |
 | Contato | `contact` | quem conversa com a empresa pelo WhatsApp |
