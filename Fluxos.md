@@ -67,11 +67,47 @@ flowchart LR
 |---|---|---|
 | `menu` | `text`, `image?`, `options[]` (1 a 10) | submenu; "0 Voltar" aparece sozinho |
 | `message` | `text`, `image?`, `then`: `back` \| `main` \| `end` | responde (com foto, se houver) e volta ao menu, ao principal ou encerra |
-| `schedule` | `serviceId?` (fixo), `askResource`, `askPartySize?`, `askNotes?`, `doneText?` | agendamento completo com confirmação; lista com 1 item é escolhida sozinha |
+| `schedule` | `serviceId?` (fixo), `askResource`, `askPartySize?`, `askNotes?`, `notesText?`, `questions?` (até 5), `doneText?` | agendamento completo com confirmação; lista com 1 item é escolhida sozinha |
 | `appointments` | — | lista e cancela agendamentos do cliente |
 | `form` | `intro?`, `questions[{label, kind}]`, `doneText`, `notifyTeam?`, `sendTo?` (URL) | perguntas validadas; salva em Respostas |
 | `human` | `text?` | transfere para atendimento humano |
 | `end` | `text` | despedida |
+
+### Perguntas antes de confirmar o agendamento
+
+No passo `schedule`, o dono pode pedir que o robô pergunte algumas coisas **depois que o cliente escolhe o horário** e
+**antes do resumo**. No painel fica em **Robô de atendimento**, opção **Agendar horário**, quadro **Perguntas antes de
+confirmar (opcional)**:
+
+- **Pedir uma observação** (`askNotes`): o cliente escreve o que quiser (ex.: o tipo de corte). O texto da pergunta é
+  seu (`notesText`); em branco, vale o exemplo do ramo. Quem não tem nada a dizer responde "não" e nada é gravado.
+- **Perguntas suas** (`questions`, até 5): cada uma com o tipo da resposta (texto, sim ou não, data, número, e-mail...)
+  e a opção "o cliente pode pular esta pergunta" (`optional`). Para pular, ele digita *pular*. Há sugestões prontas por
+  ramo (ex.: na barbearia, "É a sua primeira vez aqui?").
+
+```mermaid
+flowchart LR
+  hor["cliente escolhe o horário"] --> q["perguntas suas<br/>(pode pular as opcionais)"]
+  q --> obs["observação<br/>(responde não se não tiver)"]
+  obs --> res["resumo com as respostas<br/>1 Confirmar"]
+  res --> ag["agendamento gravado<br/>notes e answers"]
+  ag --> onde["Agenda, Conversas<br/>e Google Agenda"]
+```
+
+```json
+{ "type": "schedule", "id": "agendar", "askResource": true, "askNotes": true,
+  "notesText": "Quer avisar algo ao barbeiro? Ex.: o tipo de corte.",
+  "questions": [ { "id": "primeira", "label": "É a sua primeira vez aqui?", "kind": "yesno", "optional": true } ] }
+```
+
+As respostas aparecem no resumo para o cliente conferir e ficam gravadas no próprio agendamento: a observação em
+`notes` e as perguntas em `answers` (`[{ label, value }]`, "sim" ou "não" nas de sim ou não). Pergunta pulada não é
+gravada. Onde aparecem: nos detalhes do horário na **Agenda**, na marcação do agendamento nas **Conversas** e na
+descrição do evento no **Google Agenda**.
+
+Isso é diferente do passo `form` (Formulários, plano Profissional): o formulário coleta dados soltos (um orçamento, um
+cadastro) e guarda em **Respostas recebidas**; as perguntas do agendamento ficam presas ao horário marcado e estão em
+todos os planos.
 
 ### Imagens
 

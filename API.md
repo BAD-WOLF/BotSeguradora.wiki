@@ -153,12 +153,20 @@ GET    /services | /resources | /time-off       (+ POST/PATCH/DELETE; aceitam im
 GET    /availability/dates?serviceId=&resourceId=&days=
 GET    /availability/slots?serviceId=&resourceId=&date=AAAA-MM-DD
 GET    /appointments?from=&to=&resourceId=&status=
-POST   /appointments                   { serviceId|serviceKey, resourceId?, start, contactId?, customerName?, partySize?, notes?, force? }
+POST   /appointments                   { serviceId|serviceKey, resourceId?, start, contactId?, customerName?, partySize?, notes?, answers?, force? }
+       answers: [{ label, value }] (até 10) respostas às perguntas do agendamento; voltam em GET /appointments
 PATCH  /appointments/:id               { status?, start?, resourceId?, notes? }
 POST   /appointments/seen              { ids? }  marca os novos como vistos (sem ids: todos)
 GET    /google/status · POST /google/connect · GET /google/calendars · PATCH /google · DELETE /google
 PUT    /google/client · DELETE /google/client   Google próprio da empresa { clientId, clientSecret } (trocar desconecta a agenda)
 GET    /google/callback                retorno do Google depois da autorização (não é chamada direto)
+```
+
+Só no desenvolvimento e nos testes (quando nenhum e-mail sai de verdade), para simular o cliente sem WhatsApp:
+
+```
+POST   /dev/simulate-inbound           { instanceId, text, name?, phone? }  mensagem do cliente pelo caminho de verdade
+POST   /dev/reminder-now               { appointmentId }  manda o lembrete desse agendamento agora
 ```
 
 ### Planos e cobrança

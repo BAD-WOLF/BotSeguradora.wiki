@@ -93,8 +93,37 @@ de mentira só no transporte: as mensagens dele passam pela rota de desenvolvime
 que usa o caminho de verdade (contato, conversa, robô, agenda no banco e eventos em tempo real) e só existe quando
 nenhum e-mail sai de verdade (`make dev` e testes).
 
-Na CI, o job **Build das imagens Docker** sobe a imagem do painel e confere que o nginx entrega o vídeo, a legenda e os
-prints com o tipo certo (a legenda precisa de `text/vtt`) e com os cabeçalhos de segurança.
+O tutorial também mostra o robô configurado com **perguntas antes de confirmar** (a observação e "É a sua primeira vez
+aqui?"), o cliente respondendo e as respostas nos detalhes do horário.
+
+## Vídeos de cada plano (vitrine)
+
+Cada plano tem o seu vídeo funcionando (`apps/web/public/videos/planos/<plano>.mp4`, com capa `.jpg`, legendas `.vtt` e
+capítulos `.json`), gravado pelo `apps/web/video/planos.spec.ts`. O painel mostra o vídeo do plano de cima na vitrine
+(veja [Planos e cobrança](Planos-e-cobranca)). Cada vídeo usa uma empresa nova, criada pela API como um cliente de
+verdade (cadastro, e-mail e WhatsApp confirmados, assistente) e com o plano ligado pelo Admin; o cliente do WhatsApp
+fala pela rota `POST /api/dev/simulate-inbound` e o lembrete sai na hora pela `POST /api/dev/reminder-now`.
+
+```mermaid
+flowchart LR
+  conta["empresa nova pela API<br/>plano ligado pelo Admin"] --> film["Playwright grava o painel<br/>film.chapter marca cada parte"]
+  film --> mp4["plano.mp4, .jpg, .vtt"]
+  film --> json["plano.json<br/>título, duração e capítulos"]
+```
+
+O comando `make video` grava o tutorial e os quatro planos. Para gravar só um plano (o nome é `starter`, `pro`,
+`business` ou `enterprise`), use a variável `PLANO`:
+
+```bash
+cd apps/web
+env PLANO=pro BASE_URL=http://localhost:4173 npx playwright test -c playwright.video.config.ts planos
+```
+
+As peças comuns (filmagem, cursor, legendas, capítulos, empresa nova pela API) ficam em `apps/web/video/film.ts`.
+
+Na CI, o job **Build das imagens Docker** sobe a imagem do painel e confere que o nginx entrega o vídeo, a legenda, os
+capítulos (`application/json`) e os prints com o tipo certo (a legenda precisa de `text/vtt`) e com os cabeçalhos de
+segurança.
 
 ---
 

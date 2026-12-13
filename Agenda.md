@@ -91,6 +91,10 @@ navegador, como "(3) Sempraberto".
 Nas **Conversas**, quem agendou ganha uma etiqueta na lista (filtro "Agendaram") e, no meio das mensagens, uma marcação
 no ponto em que o agendamento foi feito, com o serviço, o profissional e a data.
 
+Se o robô faz **perguntas antes de confirmar** (veja [Fluxos](Fluxos#perguntas-antes-de-confirmar-o-agendamento)), as
+respostas do cliente e a observação ficam no agendamento: aparecem nos detalhes do horário (tocar nele na Agenda), na
+lista do dia, na marcação da conversa e na descrição do evento do Google Agenda.
+
 ## Google Agenda
 
 Cada empresa conecta a própria conta Google em **Configurações > Google Agenda** (o dono da plataforma libera a integração

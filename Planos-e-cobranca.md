@@ -33,10 +33,31 @@ fotos saem só como texto e os lembretes param.
   dele e a aba marcada como "seu plano"; as outras abas mostram o que cada plano libera. Sem login, abre no
   Profissional (o recomendado);
 - página **Planos** (`/planos`) com mensal/anual, comparação, calculadora de faltas e perguntas frequentes;
-- quem entra no **Essencial** vê as **histórias** do plano de cima (abrem sozinhas uma única vez, logo depois de assinar) (como o Status do WhatsApp: barras no topo,
-  tocar para avançar, segurar para pausar), cada uma mostrando o recurso funcionando num celular;
-- o mesmo anel de Status fica no menu lateral e na página inicial; recurso bloqueado aparece com o mesmo selo de cadeado
-  em todo o painel e, ao tocar, abre a história daquele recurso.
+- **vitrine do plano de cima**: cada plano tem um vídeo curto dele funcionando, gravado no painel de verdade, com
+  **capítulos** ao lado ("Pule para o que interessa"). Tocar num capítulo leva o vídeo àquele ponto; o capítulo que está
+  passando fica destacado. Quem está num plano vê o vídeo do plano logo acima (o teste grátis conta como Profissional,
+  então vê o Equipe). No Rede, o botão é "Falar com a VieiraTechnology" pelo WhatsApp;
+- a vitrine aparece no menu lateral ("Veja o X funcionando", com a marca **novo** até a primeira vez) e no Início; quem
+  acaba de assinar o Essencial vê o vídeo do Profissional uma única vez, logo depois de assinar;
+- recurso bloqueado aparece com o mesmo selo de cadeado em todo o painel e, ao tocar, abre o vídeo já no capítulo daquele
+  recurso (o cadeado dos lembretes começa no capítulo "Lembretes automáticos");
+- na página **Planos** e na página inicial do site, cada plano tem o botão **Ver funcionando**.
+
+```mermaid
+flowchart LR
+  plano["plano atual"] --> prox["plano logo acima"]
+  prox --> vid["vídeo do plano<br/>/videos/planos/plano.mp4"]
+  vid --> cap["capítulos<br/>plano.json"]
+  cad["cadeado de um recurso"] -->|"abre no capítulo"| cap
+  vid --> cta["Quero o plano<br/>(ou Falar com a VieiraTechnology)"]
+```
+
+| Plano | O que o vídeo mostra |
+|---|---|
+| Essencial | o robô respondendo, as perguntas antes de confirmar, o cliente agendando sozinho, a agenda do mês |
+| Profissional | fotos dos serviços no robô, lembrete com confirmação, formulário com as respostas no painel, Google Agenda |
+| Equipe | vários números de WhatsApp, um robô por número, login para cada pessoa, chave de API e webhooks |
+| Rede | várias unidades no mesmo painel e o contato da VieiraTechnology |
 
 ## Como o cliente paga
 
