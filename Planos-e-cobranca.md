@@ -150,7 +150,7 @@ stateDiagram-v2
   active --> past_due: fatura venceu sem pagamento
   past_due --> active: pagou
   past_due --> suspended: BILLING_SUSPEND_AFTER_DAYS dias (padrão 7)
-  suspended --> active: pagou
+  suspended --> active: pagou (só a suspensão por atraso)
   active --> cancelled: cancelou (no fim do período pago)
   cancelled --> active: assinou de novo
   note right of fimteste
@@ -182,8 +182,43 @@ sequenceDiagram
   end
 ```
 
-Multa e juros vão na própria cobrança (`BILLING_FINE_PERCENT`, padrão 2%, e `BILLING_INTEREST_PERCENT_MONTH`,
-padrão 1% ao mês).
+Se a Efí não responde, a conferência é repetida sozinha (depois de 10, 20 e 40 segundos). Um boleto recém-criado sem a
+linha digitável é conferido de novo a cada 10 segundos, por até 2 minutos.
+
+### Nenhum pagamento se perde, nenhuma cobrança duplica
+
+Uma chamada que cria cobrança pode chegar à Efí e a resposta se perder no caminho (internet caiu, demora). Repetir a
+chamada criaria uma segunda cobrança, e um pagamento feito na primeira nunca seria reconhecido. Por isso:
+
+- criar cobrança só é repetido sozinho quando a chamada com certeza não saiu (servidor da Efí fora do ar, endereço não
+  encontrado);
+- antes de chamar, a fatura guarda a tentativa: o `txid` do Pix, ou a data do boleto;
+- depois de uma resposta perdida, ou na próxima tentativa, a cobrança é procurada na Efí (o Pix pelo `txid`, o boleto
+  pelo número da fatura, que vai como `custom_id`) e aproveitada;
+- um aviso de pagamento de uma cobrança que não é a atual da fatura (tentativa perdida, ou trocada de Pix para boleto)
+  acha a fatura pelas referências guardadas ou pelo `custom_id`, e dá baixa. Uma cobrança extra não paga é cancelada;
+- se a fatura já estava paga e outra cobrança dela também é paga, o Admin mostra "Paga duas vezes" para você devolver um
+  dos pagamentos pela Efí.
+
+```mermaid
+flowchart TB
+  t["fatura guarda a tentativa<br/>(txid ou data do boleto)"] --> c["cria a cobrança na Efí"]
+  c -->|resposta chegou| ok["fatura com a cobrança"]
+  c -->|resposta perdida| busca["procura na Efí<br/>Pix pelo txid, boleto pelo custom_id"]
+  busca -->|achou| ok
+  busca -->|não achou| erro["fatura guarda o motivo;<br/>a conferência tenta de novo"]
+  aviso["aviso de pagamento de<br/>cobrança desconhecida"] --> acha["acha a fatura pela referência<br/>ou pelo custom_id"] --> baixa["baixa na fatura"]
+```
+
+**Dados de cobrança salvos de novo:** a fatura aberta que a Efí recusou (por um dado errado) sai de novo na hora, e
+quem troca de Pix para boleto (ou o contrário) recebe a cobrança nova; a antiga é cancelada na Efí.
+
+**Suspensão pelo Admin:** uma empresa que o Admin suspendeu continua suspensa mesmo pagando uma fatura; só o Admin
+libera, mudando a situação para Ativa. O Admin mostra o motivo de cada suspensão: atraso (volta sozinha ao pagar), fim da
+assinatura (volta ao assinar) ou Admin.
+
+Multa e juros vão na própria cobrança (`BILLING_FINE_PERCENT`, padrão 2%, até 10%, e `BILLING_INTEREST_PERCENT_MONTH`,
+padrão 1% ao mês). No boleto, os juros ficam no máximo em 0,33% ao dia, o limite da Efí.
 
 Outro provedor? `POST /api/billing/webhook` continua aceitando `{ tenantId, plan, status }` assinado com HMAC
 (`BILLING_WEBHOOK_SECRET`), para um adaptador próprio.
@@ -194,8 +229,10 @@ ajuste à sua política comercial.
 ## Para testar sem conta na Efí
 
 `apps/api/scripts/fake-efi.mjs` é uma Efí de mentira (só Node, sem dependências) que responde como as APIs de verdade e
-imita o pagamento: `POST /_test/pay/<txid ou charge_id>` marca como paga e manda o aviso para o sistema. O CI usa ela
-para testar Pix e boleto de ponta a ponta. No `make dev` ela já roda sozinha (serviço `efi`): ver [Ambiente de desenvolvimento](Ambiente-de-desenvolvimento#e-mails-whatsapp-e-cobrança-no-desenvolvimento).
+imita o pagamento: `POST /_test/pay/<txid ou charge_id>` marca como paga e manda o aviso para o sistema. Também imita os
+problemas: `POST /_test/drop-next` faz a próxima cobrança ser criada com a resposta perdida (`{"reject": true}` recusa
+sem criar) e `POST /_test/clone/<charge_id>` cria um boleto que o sistema não conhece, com o mesmo número de fatura. O CI
+usa ela para testar Pix e boleto de ponta a ponta, inclusive esses casos. No `make dev` ela já roda sozinha (serviço `efi`): ver [Ambiente de desenvolvimento](Ambiente-de-desenvolvimento#e-mails-whatsapp-e-cobrança-no-desenvolvimento).
 
 Por dentro: seção Cobrança em [Arquitetura](Arquitetura#cobrança) e as rotas em [API](API#planos-e-cobrança).
 

@@ -214,7 +214,8 @@ POST   /admin/billing/certificate · DELETE /admin/billing/certificate/:env
 POST   /admin/billing/test                                   teste de conexão com a Efí
 POST   /admin/billing/cycle                                  roda o ciclo de cobrança agora
 GET    /admin/google · PUT /admin/google · DELETE /admin/google   cliente OAuth do Google Agenda (vale na hora; a chave nunca volta)
-GET    /admin/verification · PUT /admin/verification            canais do código de confirmação (WhatsApp da plataforma, SMS Gateway)
+GET    /admin/verification · PUT /admin/verification            canal do código: WhatsApp da conta de administração;
+       { smsEnabled: true } passa a mandar só por SMS (exige o SMS Gateway salvo); whatsappInstanceId só da conta de administração
 POST   /admin/verification/test        { phone, channel }  mensagem de teste
 GET    /admin/invoices · POST /admin/invoices/:id/{mark-paid|cancel|reissue|sync}
 ```

@@ -69,14 +69,28 @@ Como a cobrança funciona para o cliente está em [Planos e cobrança](Planos-e-
 
 Configuração (no **Admin do SaaS**, tudo guardado criptografado; as variáveis `EFI_*` do `.env.example` também servem):
 
-1. Na Efí: **API > Aplicações > Criar aplicação**, com os escopos de **Cobranças** (boleto) e de **Pix** `cobv.write`,
-   `cobv.read`, `webhook.write`, `webhook.read`. Cadastre uma **chave Pix** na conta.
-2. Em **Admin do SaaS > Efí Bank**, cole o Client ID e o Client Secret do ambiente, a chave Pix, e envie o certificado
-   `.p12` da aplicação (exigido pela API Pix).
-3. Escolha **Efí Bank** e o ambiente (**Homologação** para testar, depois **Produção**) e toque em **Testar agora**. O teste
-   diz o que funciona (boleto, Pix, avisos de pagamento) e, para cada falha, como resolver. Ele também registra o
-   endereço dos avisos de Pix na Efí, que só aceita **HTTPS público** (`API_URL`).
-4. Na homologação, o botão **Simular pagamento** da fatura dá baixa de verdade no boleto de teste, para validar o fluxo inteiro.
+O cartão **Efí Bank** do Admin tem as abas **Homologação** e **Produção**, e cada uma guarda as próprias credenciais,
+certificado e chave Pix: a Efí dá a cada ambiente o seu Client ID, Client Secret e certificado, e os de um não servem no
+outro. O passo a passo abaixo também está no próprio cartão ("O que ligar na conta da Efí"). Faça uma vez em
+**Homologação** (para testar sem dinheiro) e outra em **Produção**.
+
+1. Na Efí: **API > Aplicações > Criar aplicação** (serve conta de pessoa física, Efí Pro, ou de empresa).
+2. Na aplicação, ligue a **API Cobranças** (boleto) e a **API Pix** com os escopos `cobv.write`, `cobv.read`,
+   `webhook.write` e `webhook.read`, no ambiente que vai usar.
+3. Copie o **Client ID** e o **Client Secret** desse ambiente para a aba dele no Admin.
+4. Em **API > Meus certificados**, crie o certificado do mesmo ambiente, baixe o `.p12` e envie como veio (os `.p12` de
+   algoritmo antigo da Efí também abrem; um `.pem` com o certificado e a chave serve). O cartão mostra para quem ele foi
+   emitido, a validade e a impressão digital, e avisa se o mesmo certificado foi salvo nos dois ambientes.
+5. Cadastre uma **chave Pix** na conta e informe no Admin.
+6. Escolha **Efí Bank** e o ambiente em uso e clique em **Salvar e conectar**. O painel testa o boleto, o Pix e os
+   escopos e diz, para cada falha, o motivo e como resolver (HTTP 401 é credencial errada; HTTP 403 no Pix com o boleto
+   funcionando é certificado de outro ambiente). Com o endereço público em **HTTPS** (`API_URL`), ele também registra
+   sozinho os avisos de Pix pago na Efí.
+7. Na homologação, o botão **Simular pagamento** da fatura dá baixa de verdade no boleto de teste, para validar o fluxo inteiro.
+
+Sem chave Pix ou sem certificado, toda fatura sai como boleto com QR Code Pix, e só as credenciais bastam. Enquanto a
+Efí não está configurada (e o modo não é manual), o ciclo de cobrança fica parado: ninguém é renovado nem suspenso por
+uma fatura que não teria como pagar.
 
 Sem Efí, o modo **manual** emite a fatura com as suas instruções (`BILLING_MANUAL_INSTRUCTIONS` ou o texto do Admin), e você
 dá baixa em **Admin do SaaS > Faturas > Marcar paga**. `BILLING_ALLOW_SIMULATED_PAYMENTS=true` mostra o botão de simular
@@ -89,12 +103,12 @@ Outro provedor? `POST /api/billing/webhook` continua aceitando `{ tenantId, plan
 
 Quem cria uma conta confirma o próprio WhatsApp com um código de 6 números antes de conectar o robô. Cada número tem
 direito a **um** teste grátis: a segunda conta com o mesmo número é criada, mas sem teste grátis (o robô só responde
-depois de escolher um plano). Os dois jeitos de enviar o código são **sem custo por mensagem**:
+depois de escolher um plano). O código sai por **um jeito de cada vez**, os dois **sem custo por mensagem**:
 
 | Canal | Como funciona | Custo |
 |---|---|---|
-| WhatsApp da plataforma (recomendado) | um número da própria plataforma, conectado em **Meu WhatsApp** da conta de administração, manda o código | nenhum |
-| SMS por um celular Android | o app de código aberto **SMS Gateway for Android** (sms-gate.app) faz o celular mandar o SMS | só o plano do chip (muitos têm SMS ilimitado) |
+| WhatsApp da conta de administração (padrão) | um número conectado em **Meu WhatsApp** da conta de administração manda o código. Só os números dessa conta podem ser escolhidos | nenhum |
+| SMS por um celular Android (quando ligado) | o app de código aberto **SMS Gateway for Android** (sms-gate.app) faz o celular mandar o SMS. **Ligar o SMS desliga o WhatsApp** para os códigos | só o plano do chip (muitos têm SMS ilimitado) |
 
 SMS de provedor (Twilio, Firebase e outros) é cobrado por mensagem; o Firebase só dá 10 SMS por dia de graça. Por isso
 os dois canais acima.
@@ -102,9 +116,9 @@ os dois canais acima.
 ```mermaid
 flowchart LR
   cad["cadastro com o WhatsApp"] --> email["confirma o e-mail"] --> pede["Receber o código"]
-  pede --> canal{"canal configurado"}
-  canal -->|WhatsApp| wa["número da plataforma"]
-  canal -->|SMS| sms["celular Android<br/>(SMS Gateway)"]
+  pede --> canal{"SMS ligado no Admin?"}
+  canal -->|não| wa["WhatsApp da conta<br/>de administração"]
+  canal -->|sim| sms["celular Android<br/>(SMS Gateway)"]
   wa --> cod["digita os 6 números"]
   sms --> cod
   cod --> uso{"número já liberou<br/>um teste grátis?"}
@@ -112,16 +126,18 @@ flowchart LR
   uso -->|sim| sem["conta sem teste grátis:<br/>escolhe um plano"]
 ```
 
-**Para ligar pelo WhatsApp:** conecte um número só para isso em **Meu WhatsApp** da conta de administração e escolha
-ele em **Admin do SaaS > Confirmação do número no teste grátis**.
+**Pelo WhatsApp (padrão):** conecte um número só para isso em **Meu WhatsApp** da conta de administração e escolha
+ele em **Admin do SaaS > Confirmação do número no teste grátis**. Se esse número desconectar, o cartão avisa em vermelho
+e quem está confirmando recebe "tente de novo em alguns minutos" até você conectar de novo.
 
 **Para ligar por SMS:** instale o SMS Gateway for Android num celular com chip e copie da tela inicial do app o endereço,
 o usuário e a senha para o mesmo cartão. No modo nuvem o endereço é `https://api.sms-gate.app/3rdparty/v1/message`; no
-modo local, `http://IP-do-celular:8080/message` (o servidor precisa enxergar o celular na rede). A senha fica
-criptografada e nunca volta para o navegador.
+modo local, `http://IP-do-celular:8080/message` (o servidor precisa enxergar o celular na rede). Salve e marque
+**Mandar os códigos por SMS**: a partir daí só o SMS envia, e o WhatsApp para de mandar códigos. Desmarque para voltar ao
+WhatsApp. A senha fica criptografada e nunca volta para o navegador.
 
-Use **Enviar mensagem de teste** no mesmo cartão para conferir. Com os dois ligados, quem está confirmando escolhe por
-onde receber. Regras: o código vale 10 minutos, 5 tentativas, 1 reenvio por minuto e 5 códigos por dia por pessoa e por
+Use **Enviar mensagem de teste** no mesmo cartão para conferir cada canal. O cartão diz por onde os códigos estão
+saindo agora. Regras: o código vale 10 minutos, 5 tentativas, 1 reenvio por minuto e 5 códigos por dia por pessoa e por
 número. As contas que já existiam antes desta regra não precisam confirmar.
 
 No `make dev` e nos testes, sem canal configurado, o envio é **simulado**: o código chega por e-mail no Mailpit.
