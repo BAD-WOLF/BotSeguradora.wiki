@@ -66,6 +66,13 @@ sequenceDiagram
 
 Os dados de quem paga mudam em Configurações > Plano.
 
+## Configuração feita por nós
+
+Quem tem um **plano pago e em dia** (inclusive conta cortesia) pode pedir para a VieiraTechnology configurar o Google
+Agenda da empresa: o botão do WhatsApp aparece na aba **Planos** (seção "Configuração feita por nós") e em
+**Configurações > Google Agenda**. No teste grátis, o lugar do botão mostra o caminho para os planos. Para fazer a
+configuração, entre na conta da empresa pelo **Admin do SaaS > Empresas > Entrar na conta**.
+
 ## Regras
 
 **Teste grátis: um por número.** Toda conta nova confirma o WhatsApp do dono com um código antes de conectar o robô. Se o

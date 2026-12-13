@@ -6,7 +6,7 @@
 | Serviço | Para quê | Onde configura | Obrigatório |
 |---|---|---|---|
 | [E-mail (SMTP)](#e-mail) | confirmação de cadastro, senha, faturas | instalador | sim |
-| [Google Agenda](#google-agenda) | sincronizar a agenda das empresas | Admin do SaaS > Google Agenda | não |
+| [Google Agenda](#google-agenda) | sincronizar a agenda das empresas | Admin do SaaS > Plataforma (padrão) ou cada empresa | não |
 | [Efí Bank](#efí-bank) | cobrar as assinaturas por Pix e boleto | Admin do SaaS > Efí Bank | para cobrar automático |
 | [Fotos (S3)](#fotos-dos-menus) | guardar fotos fora do servidor | `.env` | não |
 | [Código de confirmação](#código-de-confirmação-do-número) | um teste grátis por número (WhatsApp ou SMS) | Admin do SaaS > Confirmação do número | recomendado |
@@ -30,12 +30,38 @@ Configurado **pelo painel**, sem reiniciar nada:
 2. Google Auth Platform: público externo, escopos `calendar.events` e `calendar.readonly`. Para clientes fora da sua
    organização, o Google exige **verificação do app** (prazo de algumas semanas): comece cedo.
 3. Clientes: crie um cliente **Aplicativo da Web**. O URI de redirecionamento exato aparece no painel, em
-   **Admin do SaaS > Google Agenda** (`https://SEU_DOMINIO/api/google/callback`).
+   **Admin do SaaS > Plataforma > Google Agenda** (`https://SEU_DOMINIO/api/google/callback`).
 4. No mesmo cartão do painel, cole o ID do cliente e a chave secreta e salve. Vale na hora: as empresas já podem
    conectar a agenda em **Configurações > Google**.
 
 A chave fica criptografada no banco e o painel nunca a mostra de volta. `GOOGLE_CLIENT_ID`/`SECRET` no `.env` continuam
 funcionando como alternativa; o que for salvo no painel tem prioridade.
+
+### Google próprio de cada empresa
+
+Uma empresa também pode usar o **próprio** projeto do Google (útil enquanto o app da plataforma não passou pela
+verificação do Google, que limita o acesso a usuários de teste). Três caminhos:
+
+| Quem configura | Onde |
+|---|---|
+| a própria empresa, com passo a passo na tela | **Configurações > Google Agenda > Configurar por conta própria** |
+| você, pelo Admin | **Admin do SaaS > Empresas > Detalhes** da empresa, cartão Google Agenda |
+| você, dentro da conta dela | **Entrar na conta** e seguir a mesma tela da empresa |
+
+```mermaid
+flowchart LR
+  pedido["empresa conecta o Google"] --> own{"tem Google próprio?"}
+  own -->|sim| a["usa o cliente da empresa"]
+  own -->|não| plat{"Admin configurou o padrão?"}
+  plat -->|sim| b["usa o cliente da plataforma"]
+  plat -->|não| env{"GOOGLE_* no .env?"}
+  env -->|sim| c["usa o .env"]
+  env -->|não| d["tela mostra o passo a passo<br/>e a ajuda da VieiraTechnology"]
+```
+
+Trocar ou remover o Google próprio desconecta a agenda (o Google prende o acesso ao cliente que o autorizou): é só
+conectar de novo. Quem tem um **plano pago e em dia** vê na mesma tela, e na aba **Planos**, o botão para pedir à
+VieiraTechnology que configure (WhatsApp (71) 98405-6597).
 
 ## Efí Bank
 

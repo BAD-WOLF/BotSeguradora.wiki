@@ -85,7 +85,8 @@ GET    /docs · GET /docs/json          Swagger e OpenAPI
 ### Conta
 
 ```
-POST   /auth/register | /auth/login | /auth/refresh | /auth/logout   (register: { company, name, email, password, segment, phone })
+POST   /auth/register | /auth/login | /auth/refresh | /auth/logout
+POST   /auth/impersonate/stop          sai da conta do cliente e volta para a sessão do Admin   (register: { company, name, email, password, segment, phone })
 GET    /verification                   { required, verified, channels, phoneMasked }: confirmação do WhatsApp do teste grátis
 POST   /verification/send              { phone, channel? }  manda o código (whatsapp | sms | simulado)
 POST   /verification/check             { code }  -> { ok, trial: ok | used }
@@ -156,6 +157,7 @@ POST   /appointments                   { serviceId|serviceKey, resourceId?, star
 PATCH  /appointments/:id               { status?, start?, resourceId?, notes? }
 POST   /appointments/seen              { ids? }  marca os novos como vistos (sem ids: todos)
 GET    /google/status · POST /google/connect · GET /google/calendars · PATCH /google · DELETE /google
+PUT    /google/client · DELETE /google/client   Google próprio da empresa { clientId, clientSecret } (trocar desconecta a agenda)
 GET    /google/callback                retorno do Google depois da autorização (não é chamada direto)
 ```
 
@@ -189,7 +191,16 @@ POST   /webhooks/test
 ### Admin do SaaS (só super admin)
 
 ```
-GET    /admin/tenants · PATCH /admin/tenants/:id · GET /admin/tenants/:id/usage
+GET    /admin/overview                 números da plataforma (empresas, pagantes, testes, atrasos, uso em 30 dias)
+GET    /admin/tenants?q=               empresas (busca por nome, e-mail ou WhatsApp do dono)
+GET    /admin/tenants/:id              tudo de uma empresa: equipe, WhatsApps, uso, faturas, Google, histórico
+PATCH  /admin/tenants/:id              { plan?, status?, trialEndsAt?, name?, billingExempt?, phoneVerified? }
+GET    /admin/tenants/:id/usage
+POST   /admin/tenants/:id/impersonate  "Entrar na conta": sessão do dono da empresa, marcada com o Admin (até 2 h)
+PUT    /admin/tenants/:id/google-client · DELETE   Google próprio da empresa { clientId, clientSecret }
+DELETE /admin/tenants/:id/google       desconecta a agenda da empresa
+PATCH  /admin/users/:id                { active?, emailVerified: true }  ·  POST /admin/users/:id/password-reset
+GET    /admin/audit?tenantId=&limit=   histórico da plataforma
 GET    /admin/billing · PUT /admin/billing                   provedor, ambiente, credenciais da Efí
 POST   /admin/billing/certificate · DELETE /admin/billing/certificate/:env
 POST   /admin/billing/test                                   teste de conexão com a Efí

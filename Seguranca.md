@@ -26,6 +26,19 @@ Cada proteção abaixo tem teste automático no CI (`apps/api/scripts/smoke.sh`,
 - Força bruta: limite por IP e **bloqueio por conta** depois de 10 senhas erradas (15 min, ou "Esqueci minha senha").
 - O IP do visitante vem só do proxy confiável (`TRUST_PROXY_HOPS`); um `X-Forwarded-For` inventado não muda nada.
 - Administrador não cria, altera nem remove outro administrador: só o dono da conta.
+- **"Entrar na conta"** (Admin do SaaS): abre uma sessão do dono da empresa marcada com o Admin que entrou
+  (`refresh_tokens.impersonator_id` e o campo `imp` do token). Dura no máximo 2 horas, não renova além disso e cai se a
+  pessoa deixar de ser Admin. Lá dentro o Admin age como o dono (sem os poderes de Admin do SaaS) e não troca a senha
+  dele. Entrar, sair e **cada alteração** feita lá dentro ficam no histórico da empresa, com o nome do Admin. O painel
+  mostra uma faixa amarela o tempo todo, com o botão "Voltar para o Admin".
+
+```mermaid
+flowchart LR
+  adm["Admin do SaaS<br/>Empresas > Entrar na conta"] -->|"POST /admin/tenants/:id/impersonate"| ses["sessão do dono da empresa<br/>marcada com o Admin (até 2 h)"]
+  ses --> faixa["painel do cliente<br/>com a faixa amarela"]
+  faixa -->|"cada alteração"| hist["histórico da empresa<br/>(admin.impersonated.action)"]
+  faixa -->|"Voltar para o Admin"| volta["POST /auth/impersonate/stop<br/>sessão do Admin de novo"]
+```
 
 ```mermaid
 flowchart LR

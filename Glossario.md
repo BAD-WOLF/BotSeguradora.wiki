@@ -9,6 +9,8 @@
 | Empresa | `tenant` | cada cliente que assina o Sempraberto. Tudo (conversas, agenda, robôs) pertence a uma empresa e nenhuma vê a outra |
 | Dono, administrador, atendente | `owner`, `admin`, `agent` | papéis das pessoas da empresa no painel. Só o dono mexe em administradores |
 | Conexão (número) | `instance` | um número de WhatsApp ligado pelo QR Code. Uma empresa pode ter mais de uma, conforme o plano |
+| Entrar na conta | `impersonator_id` | o Admin do SaaS abre o painel de uma empresa como o dono dela, para configurar por ela. Faixa amarela na tela, tudo no histórico, até 2 horas |
+| Google próprio | `google_clients` | projeto do Google Cloud da própria empresa, no lugar do padrão da plataforma |
 | Confirmação do número | `phone_codes`, `tenants.trial_phone` | código de 6 números que o dono recebe no WhatsApp (ou por SMS) ao criar a conta. Libera o teste grátis, um por número |
 | Duração do serviço | `duration_mode` | fixa ("30 min"), de tanto a tanto ("30 a 45 min", a agenda reserva o maior) ou nenhuma (o cliente não vê tempo) |
 | Robô (fluxo) | `flow` | o atendimento automático: menus, mensagens, perguntas, agendamento. Ver [Fluxos](Fluxos) |
