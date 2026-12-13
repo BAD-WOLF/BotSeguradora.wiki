@@ -39,6 +39,29 @@ flowchart LR
 
 "Qualquer profissional" junta todos os aptos e escolhe o primeiro livre em cada horário.
 
+### Nunca encavala dois clientes com a mesma pessoa (todos os planos)
+
+- **Duração de tanto a tanto** (ex.: 30 min a 1h): a agenda reserva o tempo **maior**. Quem marca às 10h com o João
+  segura o João até as 11h; o horário das 10h30 com ele some da lista. Com outro profissional, 10h30 continua livre.
+- **Sem duração**: a agenda segura o tempo escolhido em "a agenda segura ... a cada horário marcado".
+- **Intervalo entre atendimentos** (`bufferMin` do serviço): vale dos dois lados, depois do cliente anterior e antes
+  do próximo.
+- **Última barreira no banco**: mesmo marcando pelo painel, pela API ou com `force`, o Postgres recusa dois agendamentos
+  ativos que se cruzam no mesmo profissional (resposta 409 "Horário indisponível").
+
+```mermaid
+gantt
+  dateFormat HH:mm
+  axisFormat %H:%M
+  section João
+  Cliente das 10h (30 min a 1h, reserva 1h) :a, 10:00, 60m
+  10h30 com o João: bloqueado              :crit, 10:30, 30m
+  Próximo livre com o João                  :11:00, 30m
+```
+
+Isso é testado no teste de unidade dos horários (`slots.test.ts`) e no smoke ("duração de tanto a tanto não deixa
+encavalar"), que passa pelo banco de verdade.
+
 ```mermaid
 sequenceDiagram
   participant A as Cliente A

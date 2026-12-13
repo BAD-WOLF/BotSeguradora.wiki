@@ -13,10 +13,26 @@ Planos, preços e o que cada um libera ficam em `apps/api/src/modules/billing/pl
 
 | Plano | Mensal | Anual (10x) | Para quem | Libera |
 |---|---|---|---|---|
-| Essencial | R$ 49,90 | R$ 499,00 | quem atende sozinho | robô que agenda, painel de conversas, 1 WhatsApp, 2 profissionais, 1.500 msgs |
-| **Profissional** (recomendado) | R$ 99,90 | R$ 999,00 | negócio com equipe | + fotos no robô, lembretes com confirmação, Google Agenda, formulários; 6 profissionais, 6.000 msgs |
-| Equipe | R$ 199,90 | R$ 1.999,00 | várias unidades / sistema próprio | + até 3 WhatsApps, API e webhooks; 25 profissionais, 30.000 msgs |
-| Rede | sob consulta | — | franquias e redes | volume e contrato |
+| Essencial | R$ 49,90 | R$ 499,00 | quem atende sozinho | robô que agenda, perguntas antes de confirmar, painel de conversas; 1 WhatsApp, 2 profissionais, 1 acesso, 1.500 msgs |
+| **Profissional** (recomendado) | R$ 62,90 | R$ 629,00 | quem quer menos faltas | + fotos no robô, lembretes com confirmação, Google Agenda, formulários; 5 profissionais, 3 acessos, 4.000 msgs |
+| Equipe | R$ 79,90 | R$ 799,00 | mais de um WhatsApp e equipe no painel | + até 3 WhatsApps, um robô por número; 12 profissionais, 8 acessos, 8.000 msgs |
+| Rede | R$ 99,90 | R$ 999,00 | várias unidades / sistema próprio | + até 10 WhatsApps, API e webhooks; 40 profissionais, 25 acessos, 20.000 msgs |
+
+Cada plano custa cerca de **um quarto a mais** que o de baixo (+R$ 13,00, +R$ 17,00 e +R$ 20,00 por mês). A ideia é o
+cliente pensar "por pouco mais eu levo o de cima". Os cards mostram essa diferença ("Só R$ 13,00 a mais por mês") e o
+que o plano traz a mais que o de baixo ("Tudo do Essencial, mais:"). Um teste de unidade garante a regra: cada degrau
+fica entre 15% e 35% acima do anterior, e o de cima nunca tem menos que o de baixo.
+
+Quem precisa de mais que o Rede (mais números, mais mensagens) fala com a VieiraTechnology pelo WhatsApp: o bloco
+"Precisa de mais que o Rede?" fica embaixo dos planos.
+
+```mermaid
+flowchart LR
+  e["Essencial<br/>R$ 49,90"] -->|"+ R$ 13,00<br/>fotos, lembretes, formulários,<br/>Google Agenda"| p["Profissional<br/>R$ 62,90"]
+  p -->|"+ R$ 17,00<br/>3 WhatsApps, robô por número,<br/>equipe no painel"| q["Equipe<br/>R$ 79,90"]
+  q -->|"+ R$ 20,00<br/>10 WhatsApps,<br/>API e webhooks"| r["Rede<br/>R$ 99,90"]
+  r -->|"precisa de mais?"| v["VieiraTechnology<br/>pelo WhatsApp"]
+```
 
 O teste grátis dura `TRIAL_DAYS` dias (14 por padrão) e tem os recursos do Profissional: o cliente sente o valor
 completo antes de escolher. Cada conta tem um teste grátis.
@@ -36,7 +52,8 @@ fotos saem só como texto e os lembretes param.
 - **vitrine do plano de cima**: cada plano tem um vídeo curto dele funcionando, gravado no painel de verdade, com
   **capítulos** ao lado ("Pule para o que interessa"). Tocar num capítulo leva o vídeo àquele ponto; o capítulo que está
   passando fica destacado. Quem está num plano vê o vídeo do plano logo acima (o teste grátis conta como Profissional,
-  então vê o Equipe). No Rede, o botão é "Falar com a VieiraTechnology" pelo WhatsApp;
+  então vê o Equipe). Cada vídeo mostra só o que o plano traz a mais que o de baixo, e a vitrine lembra a diferença de
+  preço ("só R$ 17,00 a mais que o Profissional");
 - a vitrine aparece no menu lateral ("Veja o X funcionando", com a marca **novo** até a primeira vez) e no Início; quem
   acaba de assinar o Essencial vê o vídeo do Profissional uma única vez, logo depois de assinar;
 - recurso bloqueado aparece com o mesmo selo de cadeado em todo o painel e, ao tocar, abre o vídeo já no capítulo daquele
@@ -56,8 +73,8 @@ flowchart LR
 |---|---|
 | Essencial | o robô respondendo, as perguntas antes de confirmar, o cliente agendando sozinho, a agenda do mês |
 | Profissional | fotos dos serviços no robô, lembrete com confirmação, formulário com as respostas no painel, Google Agenda |
-| Equipe | vários números de WhatsApp, um robô por número, login para cada pessoa, chave de API e webhooks |
-| Rede | várias unidades no mesmo painel e o contato da VieiraTechnology |
+| Equipe | vários números de WhatsApp, um robô por número, login para cada pessoa |
+| Rede | até 10 unidades no mesmo painel, chave de API e webhooks, e o contato para quem precisa de mais |
 
 ## Como o cliente paga
 
@@ -106,9 +123,7 @@ Ao escolher um plano (`POST /billing/checkout`):
 
 ```mermaid
 flowchart TB
-  esc["escolheu plano e período"] --> rede{"plano Rede?"}
-  rede -->|sim| contact["contact: fale com a gente"]
-  rede -->|não| perfil{"dados de cobrança completos?"}
+  esc["escolheu plano e período"] --> perfil{"dados de cobrança completos?"}
   perfil -->|não| e400["400: preencha os dados primeiro"]
   perfil -->|sim| ativo{"já tem plano pago ativo?"}
   ativo -->|não| checkout["checkout: fatura do período inteiro"]
